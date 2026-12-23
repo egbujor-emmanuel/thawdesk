@@ -104,6 +104,8 @@ async function run() {
   const last = await signOffer(desk, r.supplier, third, 'A second refund is in dispute.', terms('6', 3_600));
   await done('Company accepts through the switch, still with one signature', acceptOffer(desk, r.company, last));
   await holds(r.supplier, '990', 'Supplier');
+  await done('Company gives the 6 back early', timed.dropClaim(r.company, desk.contract, third));
+  await holds(r.supplier, '996', 'Supplier');
 
   await wait(Math.max(0, end + 8 - now()));
   await done('Someone else ends the forgotten freeze', timed.expire(r.claimant, r.holder.address));

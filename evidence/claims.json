@@ -1,0 +1,10 @@
+[
+  { "claim": "Only the disputed amount is held, and the rest is free in the same transaction", "steps": ["Company accepts the offer: 50 held, 79,950 free", "Shop holds 79,950", "Shop pays a supplier 1,000"], "tests": ["a_deal_holds_50_and_frees_79950"] },
+  { "claim": "A case needs a real freeze", "steps": ["Shop opens a case while nothing is frozen"], "tests": ["a_case_needs_a_real_freeze"] },
+  { "claim": "The company cannot change the holder's terms", "steps": ["Company accepts after changing 50 to 5,000"], "tests": ["neither_side_can_settle_alone"] },
+  { "claim": "Freezing one vault does not affect another case", "steps": ["Company freezes the shop's vault", "Decider rules on the supplier's case: 4 to the claimant, 6 back"], "tests": ["freezing_one_vault_does_not_touch_another_case"] },
+  { "claim": "After the time limit, anyone can send the money back, once", "steps": ["Someone releases the 50 early", "Someone else sends the 50 back to the shop", "Release a second time"], "tests": ["after_the_limit_anyone_can_send_the_money_back_once"] },
+  { "claim": "An ignored appeal frees the money after 7 days", "steps": [], "tests": ["an_ignored_appeal_frees_the_money", "a_late_answer_cannot_undo_an_ignored_appeal"] },
+  { "claim": "Behind the switch, a freeze must end, and then anyone can lift it", "steps": ["Company uses its old button", "Company freezes for 31 days", "Someone lifts that freeze early", "Someone else ends the forgotten freeze"], "tests": ["a_freeze_needs_an_end_date_within_the_companys_limit", "a_forgotten_freeze_can_be_ended_by_anyone_but_not_early"] },
+  { "claim": "The company accepts with one signature, with or without the switch", "steps": ["Company accepts through the switch, still with one signature"], "tests": ["a_deal_works_with_one_company_signature"] }
+]

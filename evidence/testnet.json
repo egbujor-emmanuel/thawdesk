@@ -1,37 +1,37 @@
 {
-  "ranAt": "2026-12-23T18:16:02.433Z",
+  "ranAt": "2026-12-23T18:24:00.916Z",
   "network": "testnet",
   "desk": "CCYG4SBPEEF4E22EPTDZRCGSHQ4LH5J4P3Y7AVC235SV6BJP6NYQDHDZ",
   "passed": true,
-  "token": "CA6YPFLUN7GK6OGXDPHBPIHAFKJRKZLXJ5KAWC3G56JZPONRMLNZA6HY",
+  "token": "CCERK5QIY3XZLOIOMWALLPKBOZXL47WYFJFVTEIOHOFBBTSUZNWZ4LYK",
   "deskCode": "e1702919af897589faeb96647b7532727f67923ba2136649d5001efda49bc6a3",
   "switches": [
-    "CAZ65REGTHSYGVWDHWL4R4BNO2VROON6XDJQQXNX3X574OKSR3XJ5N4X"
+    "CCGZRQBA4XIYQTICTFPWLSC2MY3EC2ZPKUUHCK5UENGIPD4PEGVGIDEY"
   ],
   "cases": [
     {
-      "id": "146033b9119a6f52ba96efb81dc20cfe36246d99da825fa1c43c1693d9ea5ed4",
+      "id": "07bbdc44f228e5196f80ba3938acf840aef044ce95d3c93f54e517b1d0e4974d",
       "outcome": "Closed, Expired"
     },
     {
-      "id": "e9c0ab7e683917517d4ffc682298bc56c58abe8ea69153dcc70794f398d53855",
+      "id": "3d1f5b39e774fe3db660557dca224d98a48732991c5763ce8a4d2cfa42f812bb",
       "outcome": "Closed, Ruled"
     },
     {
-      "id": "873c9dd182bf5022f24a0bff7af267dacb6bb711b893b49c34a0729c25b798b2",
-      "outcome": "Held, Pending"
+      "id": "bdc1e47dfcca414191e25a46fdb6549e3f01f1bbef4625aea5ada498d4632f5f",
+      "outcome": "Closed, Dropped"
     }
   ],
   "vaults": [
-    "CDECF3AJQ6VIKFDNOINE7WWIPKQJIUYBIBPUQ47TQWZCKYMLY62PDCSE",
-    "CAYQFHWZOL7TOLYC3TGIYCBPOWCE375OOF6YESEH4CE5EXKZKTCXRFJI"
+    "CCJAELLDNJ77MBOM3ZXWLAHH72UWW2LTDVU4MRN2U52USKTUK6Y5ICKF",
+    "CAUL4TSTGPZFHCE2JZOHTWAD6G77XOOETNVZRZ4D6UAIQOKGIQE4XAPE"
   ],
   "explorer": "https://stellar.expert/explorer/testnet/tx/",
   "steps": [
     {
       "step": "Test company, shop and token created",
       "result": "done",
-      "tx": "c9dfda2c3dabef5260df24061976346e53a12a5cf666c07c2e51375aeb6e569a"
+      "tx": "6cbb28ecf534be16d1f8d92f847098c9ea7b93f9f74ee88dd272f8a9b45752de"
     },
     {
       "step": "Shop opens a case while nothing is frozen",
@@ -41,18 +41,18 @@
     {
       "step": "Company freezes the shop",
       "result": "done",
-      "tx": "afefd392b1d81c9cb1fb68d9c77b007368d8d53da4201e6c0d7213488d45b3ae"
+      "tx": "1fa18659c97b23b13a7d6c16093f95683e576e135fe92dffc7071e13db2448b3"
     },
     {
       "step": "Shop pays a supplier 1,000",
       "result": "refused",
       "reason": "The network refused the payment: this account is frozen.",
-      "tx": "ef0e93d732f260a9cdb93f1237e26dcd5c98c432e67cf2a095749628fc36d0aa"
+      "tx": "7733664655fbab82e18840f0f6dafddf4159fa93fec2e5f7bd79dc382ea424bd"
     },
     {
       "step": "Shop opens a case",
       "result": "done",
-      "tx": "933e8b8f4a7b2c05377ede4f1323c69c59172ddeb005030024cf5feb0c6aa56e"
+      "tx": "ef5a75873d44e3762930a2af3a6058b2819091d89bfcfe1aba215d31c894a01f"
     },
     {
       "step": "Shop signs an offer, 1648 characters long as a link",
@@ -71,7 +71,7 @@
     {
       "step": "Company accepts the offer: 50 held, 79,950 free",
       "result": "done",
-      "tx": "3cef1e3cda27c6f451b31def61004d31c16a278abd740f08878dcca2738540d9"
+      "tx": "5ab4e99a3feb479f7c4f1c01dd299d0dd6c26a91a9df773a647bd1c8646d0b46"
     },
     {
       "step": "Shop holds 79,950",
@@ -80,22 +80,22 @@
     {
       "step": "Shop pays a supplier 1,000",
       "result": "done",
-      "tx": "de7d0cd0461bf0d12064a9684634a2e5b8734e5800d2c1c09658ded4d4150a81"
+      "tx": "67d7cbb25fb332a8974c010414980411b47f5583ce1433356164ee7f3c3b2bfc"
     },
     {
       "step": "Company freezes the supplier",
       "result": "done",
-      "tx": "0611f95a138a32f792600bdafcaf797ece375258f9f72c2545b3978ee4607959"
+      "tx": "23553aacddc85684df28f352db12bf3553810b54498b81a1f561dc86f559ba7f"
     },
     {
       "step": "Supplier opens a case",
       "result": "done",
-      "tx": "0a2bfa3562ece2a634ab3ad00fa81aa4973b4f9702f8885dad19ceaf3aa71317"
+      "tx": "efa1210ee2ba1591d89e63abee980c02e2228a1913a453a8ec9be11654d795f4"
     },
     {
       "step": "Company accepts: 10 held in a separate vault",
       "result": "done",
-      "tx": "6bd3dfe194b201bab692119fcf4d5e0666c4f819dc1ddc8dcedfc865fa969f25"
+      "tx": "6710dd5de41a6e6a68339adaba95f804875bae823d8cd9f0c94105b750c4e127"
     },
     {
       "step": "Someone releases the 50 early",
@@ -105,12 +105,12 @@
     {
       "step": "Company freezes the shop's vault",
       "result": "done",
-      "tx": "78bf502e58ec616a542100415a83ae04bc4fdbdc20ca94875577cdaaad80446c"
+      "tx": "43ad9b0f6518bce72fedc1d0856ba91e458fbb86028e43c6f58dc9ddf62119f5"
     },
     {
       "step": "Decider rules on the supplier's case: 4 to the claimant, 6 back",
       "result": "done",
-      "tx": "2507d38c49c3ab159326c8e67b7f2cbae6975b4ad18bea2961ef4d271632de95"
+      "tx": "b6e28eb9dd16f70de20e5a655a3138400e39a5556d8e6bda95558364b09a7492"
     },
     {
       "step": "Claimant holds 4",
@@ -128,12 +128,12 @@
     {
       "step": "Company unfreezes the shop's vault",
       "result": "done",
-      "tx": "249b3e3b137cdfa62b75fd8a10e2c9b6d518510ab991d889cdbf63ce342fff29"
+      "tx": "8eb595c5596d33391c8a1b249fb7ff94288a9b125340fa912735f4dfb85ab229"
     },
     {
       "step": "Someone else sends the 50 back to the shop",
       "result": "done",
-      "tx": "00a924ea0a49c7f1bf51ed512fe882f9f8b105b6698e1717029759e86585b55b"
+      "tx": "f31ff3e49662fb87f34d82030cabd719cb5fc59199c533d09be2c03319444885"
     },
     {
       "step": "Release a second time",
@@ -147,12 +147,12 @@
     {
       "step": "Company creates a freeze switch with a 30-day limit",
       "result": "done",
-      "tx": "3b738997ee5bb68b9afddfd94d3a038854b087c8b1190f6b3fc4466529b67166"
+      "tx": "02921b9a558152149e62a7369c542448c8016383ac5f48648e92508a62706da1"
     },
     {
       "step": "Company hands its freeze button to the switch",
       "result": "done",
-      "tx": "47e9df49b48bd23af1b926567251b60f06f90e1957b1742cf6dbf7d03e2b92e4"
+      "tx": "b858d958125ed4df680b69068b41b294644ab5c0ddc20033efee0c01bdc74f98"
     },
     {
       "step": "Company uses its old button",
@@ -167,7 +167,7 @@
     {
       "step": "Company freezes the shop for one minute, with a reason",
       "result": "done",
-      "tx": "9395f2cb792301ad1b4fe2113a98275e9e5c413400b0aeb431af51cbd1057890"
+      "tx": "73e21aaa83793ed16a17c645040b1ede015eda7b02bd47a66a8768dfac5d01a3"
     },
     {
       "step": "Someone lifts that freeze early",
@@ -177,31 +177,40 @@
     {
       "step": "Company freezes the supplier for a day",
       "result": "done",
-      "tx": "f986381d17623c0a5f9f5f26c3585d5552a8a366ef01d077650a47d2d8467bc9"
+      "tx": "3b9e00124c4d5e3a96f3c547d595375bc5cacfb80c9d32b334a8b1fc876165ae"
     },
     {
       "step": "Supplier opens a case",
       "result": "done",
-      "tx": "bf63e23f22cb17a5e1a33e5f89fc42d575d95ae20e28bcdb1181679bdb9e060d"
+      "tx": "fc07fb8ab7ea4e564260dc8b4989a4ac177563b77e82570f612dc4a8ce0b5323"
     },
     {
       "step": "Company accepts through the switch, still with one signature",
       "result": "done",
-      "tx": "e461a4b01e0a7bc759acd7829eab084c80e2715e7c62bac1f3d1c7fe80337c18"
+      "tx": "1460dfb6bab8c3fdca500b3788a20e9fba56cccab2b59c5d683347a1a5315af2"
     },
     {
       "step": "Supplier holds 990",
       "result": "checked"
     },
     {
+      "step": "Company gives the 6 back early",
+      "result": "done",
+      "tx": "a0085d1cd3dbcc7e2ef66b6b92e1d432e5ff97d0538a9324c384fa32717e2d4c"
+    },
+    {
+      "step": "Supplier holds 996",
+      "result": "checked"
+    },
+    {
       "step": "Someone else ends the forgotten freeze",
       "result": "done",
-      "tx": "1e8046825299bc4e0942db434342490105343bc761f06f14aeb3332db7d37b05"
+      "tx": "888bfda373e593fd386e2d9ec0f23d6b9f5a6304fd7e98f256b940de27f229d7"
     },
     {
       "step": "Shop pays a supplier 1,000 again",
       "result": "done",
-      "tx": "013a0245d6a9e68c7b3126163cfbe51752795bc9fd706a22efdd29368d0c950d"
+      "tx": "dc72a277b284099c69da744ce90b0df8853ba5b73327a3ae2a8e3d162a5a6807"
     }
   ]
 }

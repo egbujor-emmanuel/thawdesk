@@ -10,6 +10,13 @@ const steps: readonly Step[] = evidence.steps;
 const refusals = steps.filter((s) => s.result === 'refused').length;
 const ranOn = new Date(evidence.ranAt).toLocaleDateString('en-GB', { dateStyle: 'long' });
 
+/** What each saved case shows. Falls back to the contract's own words. */
+const CASES: Readonly<Record<string, string>> = {
+  'Closed, Expired': "The shop's case. The time ran out and 50 went back.",
+  'Closed, Ruled': "The supplier's first case. The decider split 10 between both sides.",
+  'Closed, Dropped': "The supplier's second case, under a freeze with an end date. The company gave 6 back early.",
+};
+
 export function HowItWorks() {
   useTitle('How it works');
   useSmoothScroll();
@@ -46,6 +53,10 @@ export function HowItWorks() {
 
       <h2>A full run on the test network</h2>
       <p>On {ranOn} a script played every side of {evidence.cases.length} cases, {steps.length} steps in all. The network refused {refusals} of them, as it should. Every link opens a public record. Refusals without a link were caught before sending, so they left none. Running <code>npm run prove</code> does all of it again with new accounts.</p>
+      <p>The cases it made are still there to read:</p>
+      <ul>
+        {evidence.cases.map(({ id, outcome }) => <li key={id}><Link to={`/case/${id}`}>{CASES[outcome] ?? outcome}</Link></li>)}
+      </ul>
       <ol className="log">
         {steps.map((s, i) => (
           <li key={i} className={s.result === 'refused' ? 'refused' : undefined}>

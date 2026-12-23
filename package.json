@@ -16,6 +16,7 @@
     "typecheck": "tsc -p packages/client && tsc -p packages/client/test && tsc -p scripts",
     "prove": "node scripts/prove.ts",
     "verify": "node scripts/verify.ts",
+    "deploy": "node scripts/deploy.ts",
     "count-freezes": "node scripts/count-freezes.ts",
     "contracts:build": "stellar contract build",
     "contracts:test": "stellar contract build && cargo test"
