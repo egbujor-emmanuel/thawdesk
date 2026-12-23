@@ -2,13 +2,19 @@
 
 **Free a frozen Stellar balance, except the part in dispute.**
 
+[Open the site](https://thawdesk.vercel.app) | [Try it with test money](https://thawdesk.vercel.app/try) | [Five-minute route](JUDGES.md)
+
 A token company on Stellar freezes an account with a single switch. The switch covers the whole balance, so one disputed $50 payment can lock $80,000. With Thawdesk, the holder and the company each sign once. One transaction unfreezes the account and moves only the disputed amount to a contract made for that case, for a limited time.
 
 ## Test it
 
-You need Node 22.18 or newer. No wallet, keys, `.env` file or money.
+The quickest way is [thawdesk.vercel.app/try](https://thawdesk.vercel.app/try), which needs nothing installed.
+
+To run it yourself you need Node 22.18 or newer. No wallet, keys, `.env` file or money.
 
 ```sh
+git clone https://github.com/egbujor-emmanuel/thawdesk
+cd thawdesk
 npm install
 npm start
 ```
@@ -33,6 +39,7 @@ Or paste any Stellar address on the first page to see which of its tokens can be
 
 | What | Where |
 |---|---|
+| Site | https://thawdesk.vercel.app |
 | Desk contract | [`CBX4PHTENKYCANRB3EVF2PXDYKJSUYQUINVZVOPAA7J7JAQIL7G4PHQO`](https://stellar.expert/explorer/testnet/contract/CBX4PHTENKYCANRB3EVF2PXDYKJSUYQUINVZVOPAA7J7JAQIL7G4PHQO) |
 | Every transaction from the saved run | [evidence/testnet.json](evidence/testnet.json) |
 

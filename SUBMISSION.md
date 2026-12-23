@@ -16,10 +16,14 @@ It works with tokens already issued on Stellar whose company can freeze them, wi
 
 **Who it is for:** businesses that hold stablecoins and cannot pay anyone while frozen, and the compliance teams who must choose between freezing everything and freezing nothing. On 23 December 2026, 3,743 tokens on Stellar's live network had at least one frozen balance, including Circle's USDC (979,527 in one account) and EURC (10,468 in one account).
 
-**Run it:** `npm install && npm start`, then open http://localhost:5173 and choose "Try it with test money". No wallet or keys. The same test people let you play the company, the holder and the decider on every other page.
+**Run it:** open https://thawdesk.vercel.app/try, or run `npm install && npm start`, then open http://localhost:5173 and choose "Try it with test money". No wallet or keys. The same test people let you play the company, the holder and the decider on every other page.
 
 **Proof on the test network:** desk contract `CBX4PHTENKYCANRB3EVF2PXDYKJSUYQUINVZVOPAA7J7JAQIL7G4PHQO`. All transactions are in `evidence/testnet.json`, and `npm run verify` checks them.
 
 **What is not done:** no outside audit, not on the live network, no token company using it yet.
 
-**Repository, site and video:** added when published.
+**Site:** https://thawdesk.vercel.app
+
+**Repository:** https://github.com/egbujor-emmanuel/thawdesk
+
+**Video:** added when it is ready.

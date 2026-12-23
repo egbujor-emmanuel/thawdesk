@@ -1,4 +1,7 @@
 {
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "apps/web/dist",
   "rewrites": [{ "source": "/((?!assets/|.*\\..*).*)", "destination": "/index.html" }],
   "headers": [
     {

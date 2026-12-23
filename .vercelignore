@@ -1,0 +1,9 @@
+target
+node_modules
+dist
+test-results
+contracts
+CLAUDE.md
+.claude
+.mcp.json
+*.log

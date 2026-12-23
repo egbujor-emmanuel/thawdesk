@@ -2,7 +2,7 @@
 
 | Time | Do this | You will see |
 |---|---|---|
-| 0:00 | `npm install && npm start`, then open http://localhost:5173 | A block of ice with the USDC restricted on Stellar right now, read live |
+| 0:00 | Open https://thawdesk.vercel.app, or run `npm install && npm start` and open http://localhost:5173 | A block of ice with the USDC restricted on Stellar right now, read live |
 | 0:30 | Paste any Stellar address | Each token it holds, whether it is frozen, who could freeze it, and who could take it back |
 | 1:00 | **Try it with test money** | A new company, shop and token on the test network |
 | 1:30 | Freeze the shop, then try to pay a supplier | A real refusal from the network |
