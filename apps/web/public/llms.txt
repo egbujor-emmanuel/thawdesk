@@ -6,6 +6,7 @@ Cases run on Stellar's test network. Looking up an address reads the live networ
 
 ## Pages
 - [Look up an address](/): what is frozen, what could be, by whom, and who can take it back
-- [Try it with test money](/try): a full freeze and release on the test network, no wallet needed
+- [Try it with test money](/try): a full freeze and release on the test network, no wallet needed. The test people it makes can then act on every other page
+- [Find a case](/cases): every case an address is part of, as company, holder, claimant or decider. `/cases?for=ADDRESS` opens straight to the list
 - [How it works](/how-it-works): the rules, and every transaction from a full test run
 - [Open a case](/open): for a frozen test network balance, with the Varial wallet

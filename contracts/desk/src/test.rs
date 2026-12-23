@@ -351,6 +351,16 @@ fn a_ruling_still_pays_the_claimant_if_the_holder_is_frozen_again() {
 }
 
 #[test]
+fn a_closed_case_remembers_the_split_and_the_day_it_ended() {
+    let w = world();
+    let id = w.held();
+    assert_eq!((w.desk.deal(&id).awarded, w.desk.case(&id).closed_at), (0, 0));
+    w.at(START + DAY);
+    w.desk.rule(&id, &(20 * DOLLAR), &w.hash(5));
+    assert_eq!((w.desk.deal(&id).awarded, w.desk.case(&id).closed_at), (20 * DOLLAR, START + DAY));
+}
+
+#[test]
 fn the_decider_cannot_rule_or_extend_after_the_limit() {
     let w = world();
     let id = w.held();

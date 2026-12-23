@@ -4,7 +4,9 @@ The source of truth. Read the relevant section before changing anything.
 
 ## 1. Problem
 
-A token company can freeze a holder's whole balance with one switch. On 23 March 2026 a group of businesses reported their USDC wallets frozen over a civil case whose details were sealed. If one $50 payment is in dispute, the other $79,950 is locked too. The holder gets no required reason, no time limit and no way to ask.
+A token company can freeze a holder's whole balance with one switch. In March 2026, on other networks, sixteen business wallets holding USDC were reported frozen over a sealed civil case ([CryptoSlate](https://cryptoslate.com/circle-usdc-freeze-power-scrutiny-wallets-stolen-funds/)). The report rests on one investigator's account. If one $50 payment is in dispute, the other $79,950 is locked too. The holder gets no required reason, no time limit and no way to ask.
+
+On Stellar, 3,743 of 447,260 tokens had at least one frozen balance on 23 December 2026, including Circle's USDC (979,527 in one account) and EURC (10,468 in one account). 104,866 tokens let their company freeze. Many are small or copy a known name (`evidence/mainnet-summary.json`).
 
 The company has a problem as well. In *Kaplan v. Circle* (N.Y. County, 2 Nov 2026) the court noted that an issuer asked to freeze must decide at once who is right, "at the risk of facing potential liability from the blocklisted party if it makes the wrong choice".
 
@@ -13,8 +15,8 @@ The company has a problem as well. In *Kaplan v. Circle* (N.Y. County, 2 Nov 202
 | Person | Moment | What they do next |
 |---|---|---|
 | A frozen business | It cannot pay suppliers today | Opens a case, signs an offer, sends the link |
-| A token company's compliance desk | A complaint and an angry customer | Reads the offer and adds one signature |
-| The person who disputes the payment | Waiting for their $50 | Knows the money is held and when it is decided |
+| A token company's compliance desk | A complaint and an angry customer | Sees every open case about its token, reads the offer, and signs alone or with colleagues |
+| The person who disputes the payment | Waiting for their $50 | Finds the case by address, and sees what is held and until when. The company can end the hold at any time |
 | Any holder | Wondering who can freeze them | Pastes an address |
 
 ## 3. Flow
@@ -34,10 +36,13 @@ The company has a problem as well. In *Kaplan v. Circle* (N.Y. County, 2 Nov 202
 | R3 | The desk never becomes the token's admin |
 | R4 | Each case has its own vault, and a freeze on one does not affect another |
 | R5 | A ruling cannot pay out more than was held |
-| R6 | No hold past the agreed maximum, or past 180 days |
-| R7 | After the limit, anyone can send the money back |
+| R6 | No hold is agreed for longer than 180 days, and none can be extended past the agreed maximum |
+| R7 | After the limit, anyone can send the money back, whatever is then in the vault. If the company has frozen the vault or the holder again, this waits until that ends |
 | R8 | An unanswered appeal frees the money, and a late reply cannot undo that |
-| R9 | Silence and repeat freezes stay on the record |
+| R9 | Silence and repeat freezes stay on the record. Accepting, lifting or withdrawing late does not erase the silence |
+| R10 | An offer can be accepted only while the holder is still frozen |
+| R11 | Everyone named in a case can list it from the contract. A company lists the cases of its token |
+| R12 | A closed case keeps the split a decider made and the day it ended |
 
 ### The timed freeze switch (optional, the company chooses it)
 
@@ -50,17 +55,21 @@ A company can hand its freeze button to `contracts/switch`. This is a one-way st
 | S3 | After the end date, anyone can lift the freeze. Before it, only the company can |
 | S4 | Renewing is allowed, needs a new transaction, and is counted |
 | S5 | A holder's signed offer works the same way, and the company still accepts with one signature |
-| S6 | The company cannot be the decider, directly or through the switch |
+| S6 | The company's own address cannot be named as decider, directly or through the switch |
+| S7 | A freeze record is closed only if the holder really was unfrozen, whatever desk the company names |
+| S8 | The company can still issue its token. It gives up taking money back |
 
 ## 5. What it cannot do
 
 It cannot make a company sign. It cannot stop a company freezing the holder again; it records it. A court order can still override everything here. A company that adopts the switch still has Stellar's built-in freeze power on its issuing account, until it locks that account.
 
+It does not guarantee the claimant anything. The company can give the held money back at any time, just as it could have lifted the freeze. The hold lasts only as long as the company stands behind the claim.
+
 ## 6. Architecture
 
 - `contracts/desk`: cases, deals, rules. `contracts/vault`: 1.5 KB, one per case. `contracts/switch`: optional, one per company.
 - `packages/client`: lookup, offers, signing. No UI, usable by a wallet or a compliance tool.
-- `apps/web`: static site. Reads Stellar's public endpoints directly. No server, no database, no keys.
+- `apps/web`: static site. Reads Stellar's public endpoints directly. No server, no database. Test people made on the Try it page stay in the visitor's own browser, so every other page can act as them.
 
 ## 7. Not in scope
 

@@ -16,8 +16,8 @@ export const TESTNET: Network = {
   passphrase: Networks.TESTNET,
   horizon: 'https://horizon-testnet.stellar.org',
   rpc: 'https://soroban-testnet.stellar.org',
-  desk: 'CCYG4SBPEEF4E22EPTDZRCGSHQ4LH5J4P3Y7AVC235SV6BJP6NYQDHDZ',
-  switchCode: '9da8eb04776b4da2a421a971024f61c38ca9afc8af7a44dc2634e85b26dd61d8',
+  desk: 'CBX4PHTENKYCANRB3EVF2PXDYKJSUYQUINVZVOPAA7J7JAQIL7G4PHQO',
+  switchCode: 'db453af64d97d5b735c6fc2d11159d7d55548ea920e4d163280a328854217806',
 };
 
 /** Read-only: used to look up real balances. The desk is not deployed here. */

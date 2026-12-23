@@ -43,6 +43,7 @@ const SWITCH_ERRORS: Readonly<Record<number, string>> = {
   4: 'There is no freeze here to end.',
   5: 'This freeze has not reached its end date yet.',
   6: 'The company cannot be the decider of its own dispute.',
+  7: 'That desk did not unfreeze the account, so nothing was changed.',
 };
 
 export type RaisedBy = 'desk' | 'token' | 'switch';

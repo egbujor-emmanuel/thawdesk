@@ -67,6 +67,8 @@ pub struct Case {
     pub answered_at: u64,
     /// When a deal, a lift or a withdrawal ended the wait. 0 until then.
     pub settled_at: u64,
+    /// 0 until the case is closed.
+    pub closed_at: u64,
 }
 
 /// What both sides signed, and where the money is.
@@ -83,6 +85,8 @@ pub struct Deal {
     pub appeal_used: bool,
     /// 0 unless the holder was frozen again after the deal.
     pub refrozen_at: u64,
+    /// What a ruling gave the claimant. The rest went back to the holder.
+    pub awarded: i128,
 }
 
 #[contracttype]

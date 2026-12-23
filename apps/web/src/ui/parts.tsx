@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import type { Trouble } from './useTask.ts';
 
 const EXPLORER = 'https://stellar.expert/explorer';
 
@@ -13,8 +14,20 @@ export function AccountLink({ address, network = 'testnet', children }: { addres
 
 export const short = (address: string) => `${address.slice(0, 5)}…${address.slice(-5)}`;
 
-export function Problem({ children }: { children: string | null }) {
-  return <div role="alert">{children && <p className="problem">{children}</p>}</div>;
+export function Problem({ children }: { children: string | Trouble | null }) {
+  const { message, tx } = typeof children === 'string' ? { message: children, tx: null } : children ?? { message: null, tx: null };
+  return <div role="alert">{message && <p className="problem">{message} {tx && <TxLink hash={tx}>See the refused transaction</TxLink>}</p>}</div>;
+}
+
+/** A page that could not load, with a way to try again. */
+export function Failed({ title, children }: { title: string; children: string }) {
+  return (
+    <main>
+      <h1>{title}</h1>
+      <Problem>{children}</Problem>
+      <button className="plain" onClick={() => location.reload()}>Try again</button>
+    </main>
+  );
 }
 
 export function When({ at }: { at: number }) {

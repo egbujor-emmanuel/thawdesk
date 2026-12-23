@@ -1,0 +1,22 @@
+{
+ "source": "https://horizon.stellar.org/assets",
+ "startedAt": "2026-12-23T18:00:31.504Z",
+ "finishedAt": "2026-12-23T19:19:28.631Z",
+ "assets": 447260,
+ "freezable": 104866,
+ "assetsWithFrozenBalances": 3743,
+ "circle": [
+  {
+   "code": "EURC",
+   "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+   "frozenBalance": "10,468.1435366",
+   "accountsNotAuthorized": 1
+  },
+  {
+   "code": "USDC",
+   "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+   "frozenBalance": "979,527.0363342",
+   "accountsNotAuthorized": 1
+  }
+ ]
+}

@@ -59,5 +59,9 @@ for (let page = 1; ; page += 1) {
 
 await mkdir('evidence', { recursive: true });
 const report = { source: `${MAINNET.horizon}/assets`, startedAt, finishedAt: new Date().toISOString(), ...seen, assetsWithFrozenBalances: frozen.length, frozen };
+// Circle's own tokens, by the addresses it publishes at circle.com/.well-known/stellar.toml.
+const CIRCLE = ['GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN', 'GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2'];
+const { frozen: all, ...summary } = report;
+await writeFile('evidence/mainnet-summary.json', `${JSON.stringify({ ...summary, circle: all.filter((f) => CIRCLE.includes(f.issuer)) }, null, 1)}\n`);
 await writeFile('evidence/mainnet-freezes.json', `${JSON.stringify(report, null, 1)}\n`);
 console.log(`Done. ${seen.assets} assets, ${seen.freezable} can be frozen, ${frozen.length} have frozen balances.`);

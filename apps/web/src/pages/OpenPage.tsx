@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { Asset } from '@stellar/stellar-sdk';
 import {
-  DAY, Desk, DeskError, LONGEST_HOLD_DAYS, TESTNET, encodeOffer, fingerprint, formatAmount, lookUp, parseAmount, readAddress, share, signOffer, toHex,
+  ANSWER_WINDOW_DAYS, DAY, Desk, DeskError, LONGEST_HOLD_DAYS, TESTNET, encodeOffer, fingerprint, formatAmount, canReceive, lookUp, parseAmount, readPayee, share, signOffer, toHex,
   type Holding, type Offer, type Signer,
 } from '@thawdesk/client';
 import { IceBlock } from '../ice/IceBlock.tsx';
-import { CopyButton, Problem } from '../ui/parts.tsx';
+import { CopyButton, Problem, When } from '../ui/parts.tsx';
 import { Link, useTitle } from '../ui/router.tsx';
 import { useTask } from '../ui/useTask.ts';
-import { connectWallet } from '../ui/wallet.ts';
+import { SignIn } from '../ui/SignIn.tsx';
+import { latestPeople } from '../ui/practice.ts';
 
 interface Frozen { readonly wallet: Signer; readonly holdings: readonly Holding[] }
 
@@ -39,8 +40,8 @@ export function OpenPage() {
   const { busy, error, run } = useTask();
   const holding = frozen?.holdings[picked];
 
-  const connect = () => run('connect', async () => {
-    const wallet = await connectWallet();
+  const connect = (signer: () => Promise<Signer>) => run('connect', async () => {
+    const wallet = await signer();
     const { holdings } = await lookUp(TESTNET, wallet.address);
     const stuck = holdings.filter((h) => h.state === 'frozen' && h.balance > 0n);
     const wanted = new URLSearchParams(location.search);
@@ -57,8 +58,11 @@ export function OpenPage() {
       const [days, most] = [wholeDays(form, 'days'), wholeDays(form, 'most')];
       if (most < days) throw new DeskError('The longest possible hold cannot be shorter than the hold itself.');
       const statement = String(form.get('statement')).trim();
-      const claimant = readAddress(String(form.get('claimant')));
-      const decider = readAddress(String(form.get('decider')));
+      const claimant = readPayee(String(form.get('claimant')));
+      const decider = readPayee(String(form.get('decider')));
+      if (!(await canReceive(TESTNET, claimant, holding!.code, holding!.issuer))) {
+        throw new DeskError(`The person claiming it cannot receive ${holding!.code} yet, so a ruling could not pay them. Ask them to add ${holding!.code} to their wallet first.`);
+      }
       const token = new Asset(holding!.code, holding!.issuer).contractId(TESTNET.passphrase);
       const id = await caseFor(frozen!.wallet, token, statement);
       const now = Math.floor(Date.now() / 1000);
@@ -74,14 +78,14 @@ export function OpenPage() {
     return (
       <main>
         <h1>Open a case for a frozen balance</h1>
-        <p>You will say which amount is in dispute and sign an offer to have only that part held. Your wallet signs twice: once to put the case on record, once for the offer.</p>
-        <button disabled={busy !== null} onClick={connect}>{busy ? 'Connecting' : 'Connect Varial'}</button>
+        <p>You will say which amount is in dispute and sign an offer to have only that part held. You sign twice: once to put the case on record, once for the offer.</p>
+        <SignIn people={latestPeople(desk.chain).filter(({ part }) => part === 'holder' || part === 'supplier')} busy={busy !== null} verb="Act as your" walletLabel={busy ? 'Connecting' : 'Connect Varial'} onSign={connect} />
         <Problem>{error}</Problem>
         <p>No frozen balance? <Link to="/try">Try the whole thing with test money</Link>. That needs no wallet.</p>
       </main>
     );
   }
-  if (!holding) return <main><h1>Nothing in this wallet is frozen</h1><p>A case can only be opened for a frozen balance on the test network. <Link to="/try">Try it with test money</Link>.</p></main>;
+  if (!holding) return <main><h1>Nothing in this account is frozen</h1><p>A case can only be opened for a frozen balance on the test network. <Link to="/try">Try it with test money</Link>.</p></main>;
 
   return (
     <main>
@@ -99,7 +103,7 @@ export function OpenPage() {
           <label>Hold for, in days<input name="days" type="number" min={1} max={LONGEST_HOLD_DAYS} defaultValue={30} required /></label>
           <label>Never longer than, in days<input name="most" type="number" min={1} max={LONGEST_HOLD_DAYS} defaultValue={60} required /></label>
         </div>
-        <button disabled={busy !== null}>{busy ? 'Waiting for your wallet' : 'Sign the offer'}</button>
+        <button disabled={busy !== null}>{busy ? 'Waiting for the signatures' : 'Sign the offer'}</button>
         <Problem>{error}</Problem>
       </form>
     </main>
@@ -108,11 +112,12 @@ export function OpenPage() {
 
 function Signed({ offer, holding }: { offer: Offer; holding: Holding }) {
   const link = `${location.origin}/offer#${encodeOffer(offer)}`;
+  const signBy = Math.min(offer.terms.until, Math.floor(Date.now() / 1000) + ANSWER_WINDOW_DAYS * DAY);
   return (
     <main>
       <IceBlock state={{ amount: `${formatAmount(holding.balance)} ${holding.code}`, disputedShare: share(offer.terms.amount, holding.balance), ice: 'all' }} description="Still frozen, waiting for the company to sign" />
-      <h1>Send this link to {holding.domain ?? 'the company that froze you'}</h1>
-      <p>If they sign it within 7 days, {formatAmount(holding.balance - offer.terms.amount)} {holding.code} is freed at once. The link cannot be changed or used by anyone else.</p>
+      <h1>Send this link to the company that froze you</h1>
+      <p>If they sign it before <When at={signBy} />, {formatAmount(holding.balance - offer.terms.amount)} {holding.code} is freed at once. The link cannot be changed or used by anyone else.</p>
       <p className="link-text">{link}</p>
       <CopyButton text={link}>Copy the link</CopyButton>
       <p><Link to={`/case/${offer.caseId}`}>See the public record of your case</Link></p>

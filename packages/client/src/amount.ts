@@ -1,11 +1,16 @@
+import { DeskError } from './errors.ts';
+
 /** Stellar keeps 7 decimal places. Amounts are always whole units of 0.0000001. */
 const PLACES = 7;
 const ONE = 10n ** BigInt(PLACES);
 
+/** Commas are read only where they separate thousands, so 49,99 is never taken for 4,999. */
+const AMOUNT = /^(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,7}))?$/;
+
 export function parseAmount(text: string): bigint {
-  const match = /^(\d+)(?:\.(\d{1,7}))?$/.exec(text.trim().replaceAll(',', ''));
-  if (!match) throw new Error('Enter an amount such as 50 or 49.99');
-  return BigInt(match[1]!) * ONE + BigInt((match[2] ?? '').padEnd(PLACES, '0'));
+  const match = AMOUNT.exec(text.trim());
+  if (!match) throw new DeskError(`Enter an amount such as 50 or 49.99${text.includes(',') ? ', with a dot for cents' : ''}.`);
+  return BigInt(match[1]!.replaceAll(',', '')) * ONE + BigInt((match[2] ?? '').padEnd(PLACES, '0'));
 }
 
 /** Shows cents, or every decimal when rounding would hide something. */

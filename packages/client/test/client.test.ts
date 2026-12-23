@@ -1,16 +1,20 @@
 import { xdr } from '@stellar/stellar-sdk';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
-  DeskError, MAINNET, TESTNET, whoRaised, decodeOffer, encodeOffer, explain, fingerprint, formatAmount, lookUp, parseAmount, readAddress, share, statementMatches, toHex, type Offer,
+  DeskError, MAINNET, whoRaised, decodeOffer, encodeOffer, explain, fingerprint, formatAmount, lookUp, parseAmount, readAddress, share, statementMatches, toHex, type Offer,
 } from '../src/index.ts';
 
 const USDC = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
 const HOLDER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 
 describe('amounts', () => {
-  test.each([['50', 500_000_000n], ['49.99', 499_900_000n], ['0.0000001', 1n], ['1,000.5', 10_005_000_000n]])(
+  test.each([['50', 500_000_000n], ['49.99', 499_900_000n], ['0.0000001', 1n], ['1,000.5', 10_005_000_000n], ['79,950', 799_500_000_000n], ['1,234,567', 12_345_670_000_000n]])(
     'reads %s', (text, units) => expect(parseAmount(text)).toBe(units));
   test.each(['', '-5', 'abc', '1.12345678', '1e5', '.5'])('refuses "%s"', (text) => expect(() => parseAmount(text)).toThrow());
+  // Many people write a decimal comma. Dropping it would turn 49,99 into 4,999.
+  test.each(['49,99', '1,00', '1,0000', ',5', '1.000,50', '12,34,567', '1,000,'])('asks again rather than guess "%s"', (text) => {
+    expect(() => parseAmount(text)).toThrow(/dot for cents/);
+  });
   test('never hides small amounts', () => {
     expect(formatAmount(799_500_000_000n)).toBe('79,950');
     expect(formatAmount(1n)).toBe('0.0000001');
@@ -22,6 +26,7 @@ describe('amounts', () => {
 
 describe('addresses', () => {
   test('accepts an account address with stray spaces', () => expect(readAddress(` ${USDC}\n`)).toBe(USDC));
+  test('accepts an address typed in lower case', () => expect(readAddress(USDC.toLowerCase())).toBe(USDC));
   test('warns about a secret key instead of using it', () => {
     expect(() => readAddress('SBCVMMCBEDB64TVJZFYJOJAERZC4YVVUOE6SYR2Y76CBTENGUSGWRRVO')).toThrow(/secret key/);
   });
@@ -138,11 +143,12 @@ describe('errors', () => {
     expect(explain('HostError: Error(Contract, #2)', 'switch').message).toMatch(/must end/);
   });
   test('tells the desk and the token apart from the network events', () => {
-    // Recorded on testnet from a release of a case that does not exist.
+    // Recorded on testnet from a release of a case that does not exist, on this desk.
+    const recordedDesk = 'CCYG4SBPEEF4E22EPTDZRCGSHQ4LH5J4P3Y7AVC235SV6BJP6NYQDHDZ';
     const recorded = 'AAAAAAAAAAAAAAABsG5ILyELwmtEfMeYiNI8OLP1PH7x8FRa32VfBS/zcQEAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAABAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA==';
     const event = xdr.DiagnosticEvent.fromXdr(recorded, 'base64');
-    expect(whoRaised([event], new Map([[TESTNET.desk!, 'desk']]))).toBe('desk');
-    expect(whoRaised([event], new Map([[TESTNET.desk!, 'switch']]))).toBe('switch');
+    expect(whoRaised([event], new Map([[recordedDesk, 'desk']]))).toBe('desk');
+    expect(whoRaised([event], new Map([[recordedDesk, 'switch']]))).toBe('switch');
     expect(whoRaised([event], new Map())).toBe('token');
   });
   test('a missing signature is named as such', () => expect(explain('HostError: Error(Auth, InvalidAction)').message).toMatch(/signature/));

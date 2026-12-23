@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ANSWER_WINDOW_DAYS, DAY, formatAmount, parseAmount, type Desk, type Receipt, type Signer } from '@thawdesk/client';
 import { anyone } from '../ui/visitor.ts';
-import { connectWallet } from '../ui/wallet.ts';
+import { SignIn } from '../ui/SignIn.tsx';
+import { peopleAt } from '../ui/practice.ts';
 import type { FullCase } from './CasePage.tsx';
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   now: number;
   busy: boolean;
   act: (label: string, action: () => Promise<Receipt>) => void;
-  connect: (use: (signer: Signer) => void, wallet: () => Promise<Signer>) => void;
+  connect: (use: (signer: Signer) => void, signer: () => Promise<Signer>) => void;
 }
 
 /** What this visitor can do now. The contract checks every one of these again. */
@@ -34,6 +35,7 @@ export function CaseActions({ desk, full, now, busy, act, connect }: Props) {
   if (open && !frozenNow) forAnyone.push(button('Record that the freeze was lifted', async () => desk.noteLifted(await anyone(desk), id)));
   if (deal && frozenNow && !deal.refrozenAt) forAnyone.push(button('Record that the holder was frozen again', async () => desk.reportRefreeze(await anyone(desk), id)));
 
+  const mine = peopleAt(desk.chain, [record.holder, company.address, ...(deal ? [deal.terms.decider] : [])]);
   const roles: ReactNode[] = [];
   if (me?.address === record.holder) {
     if (open) roles.push(button('Withdraw the case', () => desk.withdraw(me, id)));
@@ -53,8 +55,9 @@ export function CaseActions({ desk, full, now, busy, act, connect }: Props) {
     <section className="actions">
       {forAnyone.length > 0 && <><h2>Anyone can do this</h2><p>No wallet needed. This site makes a throwaway test account to send it.</p>{forAnyone}</>}
       <h2>Are you part of this case?</h2>
-      {!me && <button className="plain" disabled={busy} onClick={() => connect(setMe, connectWallet)}>Connect Varial</button>}
-      {me && (roles.length > 0 ? roles : <p>The connected account has nothing to do here right now.</p>)}
+      {!me && <SignIn people={mine} busy={busy} verb="Act as your" walletLabel="Connect Varial" onSign={(signer) => connect(setMe, signer)} />}
+      {me && (roles.length > 0 ? roles : <p>This account has nothing to do here right now.</p>)}
+      {me && <button className="text" disabled={busy} onClick={() => setMe(null)}>Act as someone else</button>}
     </section>
   );
 }
@@ -86,7 +89,7 @@ function Extension({ until, latest, busy, onExtend }: { until: number; latest: n
   );
 }
 
-function Ruling({ held, code, busy, onRule }: { held: bigint; code: string; busy: boolean; onRule: (toClaimant: bigint, reason: string) => void }) {
+export function Ruling({ held, code, busy, onRule }: { held: bigint; code: string; busy: boolean; onRule: (toClaimant: bigint, reason: string) => void }) {
   const [amount, setAmount] = useState('0');
   const [reason, setReason] = useState('');
   let units: bigint | null = null;

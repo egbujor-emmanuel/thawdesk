@@ -1,6 +1,6 @@
 # Reproduce it
 
-From a clean clone. Steps 1 and 2 need only Node 22.12 or newer.
+From a clean clone. Steps 1 and 2 need only Node 22.18 or newer.
 
 **1. Site and client**
 
@@ -16,6 +16,7 @@ npm run build
 ```sh
 npm run verify    # checks evidence/testnet.json against Stellar
 npm run prove     # plays the whole story again and replaces that file
+npm run test:browser   # every side of a case in Google Chrome
 ```
 
 **3. Contracts**

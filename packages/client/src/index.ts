@@ -1,4 +1,5 @@
 export * from './amount.ts';
+export * from './cases.ts';
 export * from './chain.ts';
 export * from './config.ts';
 export * from './desk.ts';

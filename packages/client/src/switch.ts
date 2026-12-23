@@ -1,6 +1,6 @@
 import { Address, Operation, type xdr } from '@stellar/stellar-sdk';
 import type { Chain, Receipt } from './chain.ts';
-import { address, bytes, fingerprint, fromHex, seconds, termsVal, type Desk, type Terms } from './desk.ts';
+import { address, bytes, fingerprint, fromHex, seconds, termsVal, units, type Desk, type Terms } from './desk.ts';
 import { DeskError } from './errors.ts';
 import type { Signer } from './signer.ts';
 
@@ -46,28 +46,34 @@ export class FreezeSwitch {
     return { made: new FreezeSwitch(chain, receipt.value), receipt };
   }
 
-  /** The switch in charge of this token, or null if the company holds the button itself. */
+  /** The switch in charge of this token, or null if someone else holds the button. */
   static async controlling(desk: Desk, token: string): Promise<FreezeSwitch | null> {
     const controller = await desk.controllerOf(token);
     if (!controller.startsWith('C')) return null;
-    if ((await desk.chain.codeOf(controller)) !== desk.chain.network.switchCode) {
-      throw new DeskError('This token is controlled by a contract Thawdesk does not know, so it cannot be used here.');
-    }
-    return new FreezeSwitch(desk.chain, controller);
+    const known = (await desk.chain.codeOf(controller)) === desk.chain.network.switchCode;
+    return known ? new FreezeSwitch(desk.chain, controller) : null;
   }
 
   private call(name: string, ...args: xdr.ScVal[]) {
     return Operation.invokeContractFunction({ contract: this.contract, function: name, args });
   }
 
-  /** Hands the token's freeze button to this switch. The company cannot take it back. */
-  adopt(company: Signer, token: string) {
+  /**
+   * Hands the token's controls to this switch for good. The company keeps
+   * freezing and issuing, through the switch. It loses taking money back.
+   */
+  async adopt(company: Signer, token: string) {
+    if ((await this.rules()).token !== token) throw new DeskError('This switch was made for a different token.');
     const op = Operation.invokeContractFunction({ contract: token, function: 'set_admin', args: [address(this.contract)] });
     return this.chain.invoke(company, op, [company]);
   }
 
   freeze(company: Signer, holder: string, until: number, reason: string) {
     return this.chain.invoke(company, this.call('freeze', address(holder), seconds(until), bytes(fingerprint(reason))), [company]);
+  }
+
+  mint(company: Signer, to: string, amount: bigint) {
+    return this.chain.invoke(company, this.call('mint', address(to), units(amount)), [company]);
   }
 
   lift(company: Signer, holder: string) {
@@ -77,6 +83,11 @@ export class FreezeSwitch {
   /** Ends a freeze whose date has passed. Anyone can pay for this one. */
   expire(payer: Signer, holder: string) {
     return this.chain.invoke(payer, this.call('expire', address(holder)));
+  }
+
+  /** Moves the company's role to another account. Both must sign. Needed before locking the issuing account. */
+  changeCompany(company: Signer, next: Signer) {
+    return this.chain.invoke(company, this.call('change_company', address(next.address)), [company, next]);
   }
 
   acceptOperation(desk: string, id: string, holder: string, terms: Terms) {
@@ -103,7 +114,7 @@ export class FreezeSwitch {
 }
 
 export interface Company {
-  /** The account that signs for the token company. */
+  /** The account that signs for the token company, or a contract we do not know. */
   readonly address: string;
   /** Set if the company gave its freeze button to a timed switch. */
   readonly freezeSwitch: FreezeSwitch | null;

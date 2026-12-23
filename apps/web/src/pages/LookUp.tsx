@@ -13,15 +13,11 @@ const toCents = (units: bigint) => formatAmount(units - (units % 100_000n));
 
 interface Found { readonly network: Network; readonly report: AccountReport }
 
-/** Starts a sentence, but leaves a web address as it is written. */
-const capital = (who: string) => (who.startsWith('the ') ? `T${who.slice(1)}` : who);
-
 function holdingSentence(h: Holding): string {
-  const who = h.domain ?? 'the company behind it';
-  if (h.state === 'frozen') return `Frozen by ${who}. None of it can be sent.`;
-  if (h.freezing === 'on' && h.canBeTakenBack) return `Free now. ${capital(who)} can freeze it or take it back.`;
-  if (h.freezing === 'on') return `Free now. ${capital(who)} can freeze all of it, but cannot take it back.`;
-  if (h.freezing === 'off') return `Free. ${capital(who)} cannot freeze it today, but could switch that on.`;
+  if (h.state === 'frozen') return 'Frozen by its company. None of it can be sent.';
+  if (h.freezing === 'on' && h.canBeTakenBack) return 'Free now. Its company can freeze it or take it back.';
+  if (h.freezing === 'on') return 'Free now. Its company can freeze all of it, but cannot take it back.';
+  if (h.freezing === 'off') return 'Free. Its company cannot freeze it today, but could switch that on.';
   return 'Free, and nobody can ever freeze it.';
 }
 
@@ -55,9 +51,12 @@ export function LookUp() {
     assetTotals(MAINNET, 'USDC', USDC_ISSUER).then(setTotals, () => setTotalsFailed(true));
   }, []);
 
+  /** Old results must never sit beside a new address or a failed search. */
+  const clear = () => { setFound(null); setPicked(null); };
   const search = (e: FormEvent) => {
     e.preventDefault();
     run('look', async () => {
+      clear();
       const report = await lookUp(network, text);
       setFound({ network, report });
       setPicked(report.holdings[0] ?? null);
@@ -81,7 +80,7 @@ export function LookUp() {
             </div>
             <div className="under" id="address-help">
               <span>Only the public address. Nothing to connect or sign.</span>
-              <label className="check"><input type="checkbox" checked={network === TESTNET} onChange={(e) => setNetwork(e.target.checked ? TESTNET : MAINNET)} />Use the test network</label>
+              <label className="check"><input type="checkbox" checked={network === TESTNET} onChange={(e) => { clear(); setNetwork(e.target.checked ? TESTNET : MAINNET); }} />Use the test network</label>
             </div>
             <Problem>{error}</Problem>
           </form>
@@ -101,7 +100,7 @@ function Intro({ totals, failed }: { totals: AssetTotals | null; failed: boolean
   return (
     <>
       <h1>Free a frozen balance, except the part in dispute</h1>
-      <p>A token company can only freeze everything you hold, even when one small payment is in question. With Thawdesk, you both sign once, only the disputed amount is held, and the rest is yours to spend.</p>
+      <p>A token company can only freeze everything you hold of its token, even when one small payment is in question. With Thawdesk, you both sign once, only the disputed amount is held, and the rest is yours to spend. It works with tokens that already exist on Stellar, and the company keeps its freeze switch. <Link to="/try">Try it with test money</Link>, or look up a real address below.</p>
       {totals && (
         <p className="note">The block shows live data: {formatAmount(totals.restrictedBalance)} USDC is restricted on Stellar right now, in {totals.restrictedAccounts.toLocaleString('en-US')} of {totals.accounts.toLocaleString('en-US')} accounts that can hold it. Stellar keeps no record of the reason.</p>
       )}
@@ -128,7 +127,12 @@ function Holdings({ found, picked, onPick }: { found: Found; picked: Holding | n
           </li>
         ))}
       </ul>
-      {picked && <p className="note">Token company: <AccountLink address={picked.issuer} network={network === MAINNET ? 'public' : 'testnet'}>{picked.domain ?? undefined}</AccountLink></p>}
+      {picked && (
+        <p className="note">
+          The company behind {picked.code} is <AccountLink address={picked.issuer} network={network === MAINNET ? 'public' : 'testnet'} />.
+          {picked.domain && ` It gives its website as ${picked.domain}. Stellar does not check that, so compare the address with the one published there.`}
+        </p>
+      )}
       {picked?.state === 'frozen' && (network === TESTNET
         ? <Link to={`/open?code=${picked.code}&company=${picked.issuer}`} className="button">Open a case</Link>
         : <p>Thawdesk runs on the test network only for now, so a case cannot be opened for this balance yet.</p>)}

@@ -26,6 +26,9 @@ export interface Case {
   readonly frozenBalance: bigint;
   readonly openedAt: number;
   readonly answeredAt: number | null;
+  /** When a deal, a lift or a withdrawal ended the wait for an answer. */
+  readonly settledAt: number | null;
+  readonly closedAt: number | null;
 }
 
 export interface Deal {
@@ -36,12 +39,14 @@ export interface Deal {
   /** One appeal is allowed per hold period. */
   readonly appealUsed: boolean;
   readonly refrozenAt: number | null;
+  /** What a ruling gave the claimant. */
+  readonly awarded: bigint;
 }
 
 export const address = (a: string) => new Address(a).toScVal();
 export const bytes = (b: Uint8Array) => nativeToScVal(b, { type: 'bytes' });
 export const seconds = (n: number) => nativeToScVal(BigInt(n), { type: 'u64' });
-const units = (n: bigint) => nativeToScVal(n, { type: 'i128' });
+export const units = (n: bigint) => nativeToScVal(n, { type: 'i128' });
 export const orNull = (n: bigint) => (n === 0n ? null : Number(n));
 
 export const toHex = (b: Uint8Array) => Array.from(b, (n) => n.toString(16).padStart(2, '0')).join('');
@@ -139,6 +144,8 @@ export class Desk {
       frozenBalance: raw['frozen_balance']!,
       openedAt: Number(raw['opened_at']),
       answeredAt: orNull(raw['answered_at']!),
+      settledAt: orNull(raw['settled_at']!),
+      closedAt: orNull(raw['closed_at']!),
     };
   }
 
@@ -158,6 +165,7 @@ export class Desk {
         appealedAt: orNull(raw['appealed_at']!),
         appealUsed: raw['appeal_used']!,
         refrozenAt: orNull(raw['refrozen_at']!),
+        awarded: raw['awarded']!,
       };
     } catch (error) {
       if (error instanceof DeskError && error.code === NO_DEAL) return null;
@@ -173,6 +181,11 @@ export class Desk {
     return this.chain.read<Uint8Array | null>(this.call('active_case', address(token), address(holder))).then((id) => (id ? toHex(id) : null));
   }
 
+  /** The cases that name an address, newest first, 20 at a time. For a company, ask about its token. */
+  casesOf(who: string, skip = 0): Promise<string[]> {
+    return this.chain.read<Uint8Array[]>(this.call('cases_of', address(who), nativeToScVal(skip, { type: 'u32' }))).then((ids) => ids.map(toHex));
+  }
+
   private readToken<T>(token: string, name: string, ...args: xdr.ScVal[]): Promise<T> {
     return this.chain.read<T>(Operation.invokeContractFunction({ contract: token, function: name, args }));
   }
@@ -184,6 +197,10 @@ export class Desk {
 
   async isFrozen(token: string, who: string): Promise<boolean> {
     return !(await this.readToken<boolean>(token, 'authorized', address(who)));
+  }
+
+  balanceOf(token: string, who: string): Promise<bigint> {
+    return this.readToken(token, 'balance', address(who));
   }
 
   /** Whoever holds the freeze button: the company itself, or its timed switch. */

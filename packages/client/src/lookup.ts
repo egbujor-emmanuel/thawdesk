@@ -1,4 +1,4 @@
-import { StrKey, extractBaseAddress } from '@stellar/stellar-sdk';
+import { Asset, StrKey, extractBaseAddress } from '@stellar/stellar-sdk';
 import { parseAmount } from './amount.ts';
 import type { Network } from './config.ts';
 import { DeskError } from './errors.ts';
@@ -57,9 +57,20 @@ const CLOSED: RawAccount = { balances: [], flags: { auth_revocable: false, auth_
 
 class NotFound extends DeskError {}
 
+/**
+ * An address that money may be sent to. An M address is one customer of a
+ * shared account, and that detail would be lost, so it is refused here.
+ */
+export function readPayee(text: string): string {
+  if (StrKey.isValidMed25519PublicKey(text.trim())) {
+    throw new DeskError('That address belongs to a shared account, usually at an exchange. A payment could not be matched to its owner. Ask for an address that starts with G.');
+  }
+  return readAddress(text);
+}
+
 /** Accepts G and M addresses. Explains the ones it cannot use. */
 export function readAddress(text: string): string {
-  const address = text.trim();
+  const address = text.trim().toUpperCase();
   if (StrKey.isValidEd25519PublicKey(address)) return address;
   if (StrKey.isValidMed25519PublicKey(address)) return extractBaseAddress(address);
   if (StrKey.isValidContract(address)) {
@@ -69,6 +80,25 @@ export function readAddress(text: string): string {
     throw new DeskError('That is a secret key. Never paste it anywhere. Use the address that starts with G.');
   }
   throw new DeskError('That is not a Stellar address. It should start with G and have 56 characters.');
+}
+
+/** Whether an account has agreed to hold a token and is not frozen for it. */
+export async function canReceive(network: Network, address: string, code: string, issuer: string): Promise<boolean> {
+  if (address === issuer) return true;
+  try {
+    const { balances } = await getJson<RawAccount>(`${network.horizon}/accounts/${address}`, '');
+    return balances.some((b) => b.asset_code === code && b.asset_issuer === issuer && b.is_authorized !== false);
+  } catch (error) {
+    if (error instanceof NotFound) return false;
+    throw error;
+  }
+}
+
+/** The tokens an account has issued, as contract addresses. */
+export async function tokensIssuedBy(network: Network, address: string): Promise<string[]> {
+  const query = new URLSearchParams({ asset_issuer: address, limit: String(MOST_SHOWN) });
+  const page = await getJson<{ _embedded: { records: { asset_code: string }[] } }>(`${network.horizon}/assets?${query}`, '');
+  return page._embedded.records.map((a) => new Asset(a.asset_code, address).contractId(network.passphrase));
 }
 
 async function getJson<T>(url: string, missing: string): Promise<T> {

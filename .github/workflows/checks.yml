@@ -13,6 +13,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+  every-side-in-a-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with: { name: browser-traces, path: test-results }
   contracts:
     runs-on: ubuntu-latest
     steps:

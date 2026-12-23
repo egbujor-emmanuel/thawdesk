@@ -1,8 +1,23 @@
 {
   "name": "@thawdesk/client",
   "version": "0.1.0",
+  "description": "Free a frozen Stellar balance except the part in dispute: look up freezes, sign offers, accept them, follow cases.",
   "type": "module",
   "license": "MIT",
-  "exports": "./src/index.ts",
+  "keywords": ["stellar", "soroban", "freeze", "dispute", "compliance"],
+  "engines": { "node": ">=22.18" },
+  "sideEffects": false,
+  "files": ["dist", "README.md", "LICENSE"],
+  "exports": {
+    ".": {
+      "thawdesk-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
   "dependencies": { "@stellar/stellar-sdk": "17.5.0" }
 }

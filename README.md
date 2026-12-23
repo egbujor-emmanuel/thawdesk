@@ -6,22 +6,25 @@ A token company on Stellar freezes an account with a single switch. The switch c
 
 ## Test it
 
-You need Node 22.12 or newer. No wallet, keys, `.env` file or money.
+You need Node 22.18 or newer. No wallet, keys, `.env` file or money.
 
 ```sh
 npm install
 npm start
 ```
 
-Open http://localhost:5173 and choose **Try it with test money**. In about two minutes you will freeze a test shop, watch the network refuse its payment, sign a deal, try to cheat as the company, and see everything except the disputed amount go free. Each step links to its transaction on Stellar's public test network.
+Open http://localhost:5173 and choose **Try it with test money**. In about two minutes you will freeze a test shop, watch the network refuse its payment, sign a deal, try to cheat as the company with any amount you like, and see everything except the disputed amount go free. Then you end the dispute as the decider, or let the time limit do it. Each step links to its transaction on Stellar's public test network, including the refused cheat.
+
+The same test people then work on every other page. Open the shop's offer link and accept it as the company, or open **Find a case** and act as the decider, all without a wallet.
 
 Or paste any Stellar address on the first page to see which of its tokens can be frozen, and by whom. That reads the live network.
 
 | To check | Run | Time |
 |---|---|---|
-| Our saved test run is real | `npm run verify` | 30 seconds |
-| The whole story works again, with new accounts | `npm run prove` | 6 minutes |
+| The saved run's transactions exist, called what we say, and ended as recorded | `npm run verify` | 1 minute |
+| The whole story works again, with new accounts | `npm run prove` | 7 minutes |
 | The client | `npm test` | 5 seconds |
+| Every side of a case, in a real browser on the test network (needs Chrome) | `npm run test:browser` | 7 minutes |
 | The contracts (needs Rust and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli)) | `npm run contracts:test` | 2 minutes, first time |
 
 [JUDGES.md](JUDGES.md) is a five-minute route through all of it. [REPRODUCE.md](REPRODUCE.md) covers the contracts.
@@ -30,8 +33,16 @@ Or paste any Stellar address on the first page to see which of its tokens can be
 
 | What | Where |
 |---|---|
-| Desk contract | [`CCYG4SBPEEF4E22EPTDZRCGSHQ4LH5J4P3Y7AVC235SV6BJP6NYQDHDZ`](https://stellar.expert/explorer/testnet/contract/CCYG4SBPEEF4E22EPTDZRCGSHQ4LH5J4P3Y7AVC235SV6BJP6NYQDHDZ) |
+| Desk contract | [`CBX4PHTENKYCANRB3EVF2PXDYKJSUYQUINVZVOPAA7J7JAQIL7G4PHQO`](https://stellar.expert/explorer/testnet/contract/CBX4PHTENKYCANRB3EVF2PXDYKJSUYQUINVZVOPAA7J7JAQIL7G4PHQO) |
 | Every transaction from the saved run | [evidence/testnet.json](evidence/testnet.json) |
+
+## Who it is for
+
+- **A business paid in stablecoins** that cannot pay anyone while its balance is frozen. It opens a case and signs an offer.
+- **The token company's compliance team**, who today can only freeze everything or nothing. They see every case about their token and accept with one signature, or several.
+- **The person who disputes the payment**, whose money stays held while someone neutral decides.
+
+On 23 December 2026 we read all 447,260 tokens on Stellar's live network. Companies could freeze balances of 104,866 of them, and 3,743 had at least one balance frozen that day, including Circle's USDC (979,527 in one account) and EURC (10,468 in one account). Many of the others are small or copy a known name, and the network keeps no reason for any freeze. The full list is in [evidence/mainnet-freezes.json](evidence/mainnet-freezes.json), and `npm run count-freezes` counts again.
 
 ## How it works
 
@@ -52,20 +63,23 @@ sequenceDiagram
 ```
 
 - **Both must agree to the same terms.** The holder's signature covers the amount, the time limit, the claimant and the decider. If the company changes 50 to 5,000, the network refuses it.
-- **Money cannot get stuck.** Once the time limit passes, anyone can send it back. No hold lasts longer than 180 days.
-- **Appeals must be answered.** After 7 days of silence, anyone can return the money.
+- **The hold ends by itself.** Once the time limit passes, anyone can send the money back, and no hold is agreed for longer than 180 days. A company that freezes the vault or the holder again can delay the payment, and the payment works as soon as that freeze ends.
+- **Silence counts.** A case left unanswered for 7 days stays marked that way, even if the company accepts later. An appeal the decider ignores for 7 days ends the hold.
 - **Each case has its own vault.** Freezing one does not affect another.
+- **Nobody needs a link to follow a case.** The desk lists the cases for each address, so a compliance team can see everything waiting for it.
 - **Nobody runs the desk.** It has no owner, no upgrade path and no fee.
 
 The token needs no change, and the company gives up no control. That makes it usable with tokens that already exist, including those set up like USDC, where the company can freeze but cannot take money back.
 
 ### Freezes that must end
 
-A company can go further and hand its freeze button to its own copy of [`contracts/switch`](contracts/switch/src/lib.rs). From then on, every freeze made there needs an end date and a reason on record. Once the date passes, anyone can lift it. The company cannot undo this step.
+A company can go further and hand its freeze button to its own copy of [`contracts/switch`](contracts/switch/src/lib.rs). From then on, every freeze made there needs an end date and a reason on record. Once the date passes, anyone can lift it. The company still issues its token and accepts offers through the switch.
+
+This step cannot be undone, and it has a price: the switch has no way to take money back, so a token with clawback loses that power. The company's issuing account keeps Stellar's built-in freeze until the company locks that account. It can move its role to another account, lock that one, and carry on issuing through the switch. The saved run does exactly that.
 
 ## What is new here
 
-A freeze on one of Stellar's built-in assets always covers the whole balance. Thawdesk lets part of it stay held while the rest moves, without changing the asset, by combining three things Stellar already has:
+A freeze on one of Stellar's built-in assets always covers the whole balance. Thawdesk lets part of it stay held while the rest moves, without changing the asset. The two sides could set money aside with an ordinary Stellar transaction, but nobody neutral could then split it, extend it or hear an appeal, and nothing would show that the freeze was real or that the company went silent. Thawdesk adds all of that by combining three things Stellar already has:
 
 1. The built-in token contract, which reports freezes and lets the company lift one from a contract call.
 2. Signed authorizations, so a holder can sign first and the company can finish later, in one transaction.
@@ -79,11 +93,12 @@ Related work, and how it differs:
 | OpenZeppelin's RWA token for Stellar | Freezes part of a balance | Only for tokens built on it, not for existing assets |
 | ERC-3643 | Same, on Ethereum | Same |
 | ERC-20R (Stanford, 2022) | Transfers that can be reversed after a dispute | Needs a new kind of token |
+| A plain Stellar transaction signed by both sides, with a claimable balance | Unfreezes the holder and sets the disputed amount aside, with no contract | A claimable balance goes to one person or the other. It cannot be split by a neutral decider, extended within an agreed limit or appealed, and it leaves no case that shows the freeze was real or that the company stayed silent. If only a refund on a date is needed, it is simpler than Thawdesk |
 | Circle's Refund Protocol | Escrow agreed before a payment | Does not help once a balance is frozen |
 
 ## Use it in your own app
 
-`packages/client` has no user interface. This is the whole deal:
+[`packages/client`](packages/client/README.md) has no user interface. This is the whole deal:
 
 ```ts
 import { DAY, Desk, TESTNET, acceptOffer, decodeOffer, encodeOffer, parseAmount, signOffer } from '@thawdesk/client';
@@ -101,14 +116,14 @@ const link = encodeOffer(await signOffer(desk, holder, caseId, statement, {
 await acceptOffer(desk, company, decodeOffer(link));
 ```
 
-`holder` and `company` are signers. `keySigner` makes one from a key, and [wallet.ts](apps/web/src/ui/wallet.ts) makes one from Varial, the wallet formerly called Freighter.
+`holder` and `company` are signers. `keySigner` makes one from a key, and [wallet.ts](apps/web/src/ui/wallet.ts) makes one from Varial, the wallet formerly called Freighter. A company that needs several signatures uses `prepareAcceptance` to get a transaction its people can sign one after another.
 
 | Folder | Contents |
 |---|---|
 | `contracts/desk` | Cases, deals and their rules |
 | `contracts/vault` | Holds the disputed money for one case |
 | `contracts/switch` | Freezes that must end, for companies that want them |
-| `packages/client` | Look up accounts, make and accept offers, explain refusals |
+| `packages/client` | Look up accounts, make, check and accept offers, list cases, explain refusals |
 | `apps/web` | The site. Static files, no server |
 | `scripts` | `prove`, `verify`, `deploy`, `count-freezes` |
 

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "workspaces": [
     "packages/*",
@@ -11,13 +11,14 @@
   ],
   "scripts": {
     "start": "npm run dev -w @thawdesk/web",
-    "build": "npm run build -w @thawdesk/web",
+    "build": "npm run build --workspaces",
     "test": "vitest run --root packages/client",
-    "typecheck": "tsc -p packages/client && tsc -p packages/client/test && tsc -p scripts",
-    "prove": "node scripts/prove.ts",
-    "verify": "node scripts/verify.ts",
-    "deploy": "node scripts/deploy.ts",
-    "count-freezes": "node scripts/count-freezes.ts",
+    "test:browser": "npm run build && playwright test",
+    "typecheck": "tsc -p packages/client && tsc -p packages/client/test && tsc -p scripts && tsc -p e2e",
+    "prove": "node --conditions=thawdesk-source scripts/prove.ts",
+    "verify": "node --conditions=thawdesk-source scripts/verify.ts",
+    "deploy": "node --conditions=thawdesk-source scripts/deploy.ts",
+    "count-freezes": "node --conditions=thawdesk-source scripts/count-freezes.ts",
     "contracts:build": "stellar contract build",
     "contracts:test": "stellar contract build && cargo test"
   },
@@ -25,6 +26,11 @@
     "@thawdesk/client": "0.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "^24.19.5"
+  },
+  "overrides": {
+    "axios": "1.23.0",
+    "semver": "7.8.6"
   }
 }

@@ -76,6 +76,7 @@ impl Desk {
                 opened_at: e.ledger().timestamp(),
                 answered_at: 0,
                 settled_at: 0,
+                closed_at: 0,
             },
         );
         list(&e, &holder, &id);
@@ -137,6 +138,7 @@ impl Desk {
                 appealed_at: 0,
                 appeal_used: false,
                 refrozen_at: 0,
+                awarded: 0,
             },
         );
         list(&e, &terms.claimant, &id);
@@ -207,6 +209,7 @@ impl Desk {
         }
         let vault = VaultClient::new(&e, &deal.vault);
         deal.held = in_vault(&e, &case, &deal) - to_claimant;
+        deal.awarded = to_claimant;
         deal.appealed_at = 0;
         case.outcome = Outcome::Ruled;
         save(&e, &id, &case);
@@ -439,6 +442,7 @@ fn return_held(e: &Env, id: &BytesN<32>, case: &mut Case, deal: &mut Deal, outco
 
 fn close(e: &Env, id: &BytesN<32>, case: &mut Case, outcome: Outcome) {
     case.status = Status::Closed;
+    case.closed_at = e.ledger().timestamp();
     case.outcome = outcome.clone();
     save(e, id, case);
     events::ClosedCase { id: id.clone(), outcome }.publish(e);

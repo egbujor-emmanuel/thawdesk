@@ -15,6 +15,8 @@ export interface Receipt<T = unknown> {
 
 /** About eight minutes: long enough to sign and send, short enough to expire. */
 const SIGNATURE_LEDGERS = 100;
+/** How long a transaction stays valid when one person signs and sends it at once. */
+const SEND_WITHIN = 120;
 /** Simulated reads need a source account but never touch it. */
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 
@@ -69,16 +71,27 @@ export class Chain {
 
   /** The account as it is now, ready to pay for its next transaction. */
   async account(address: string): Promise<Account> {
+    return new Account(address, (await this.entry(address)).seqNum.toString());
+  }
+
+  private async entry(address: string) {
     const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrPublicKey() }));
     const { entries } = await this.steady(() => this.rpc.getLedgerEntries(key), (a) => a.entries.length > 0 && a.latestLedger >= this.seen);
     const found = entries[0]?.val;
     if (found?.type !== 'account') throw new DeskError(`This account does not exist on the ${this.label} yet. It needs some XLM first.`);
-    return new Account(address, found.value.seqNum.toString());
+    return found.value;
   }
 
-  private build(source: Account, op: Op, fee = BASE_FEE): Transaction {
-    return new TransactionBuilder(source, { fee, networkPassphrase: this.network.passphrase })
-      .addOperation(op).setTimeout(120).build();
+  /** True if this account needs more than its own key to send a transaction. */
+  async needsMoreSignatures(address: string): Promise<boolean> {
+    const { thresholds: { value } } = await this.entry(address);
+    const [ownWeight = 0, , needed = 0] = value;
+    return ownWeight < Math.max(1, needed);
+  }
+
+  private build(source: Account, op: Op, seconds = SEND_WITHIN): Transaction {
+    return new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: this.network.passphrase })
+      .addOperation(op).setTimeout(seconds).build();
   }
 
   /** `discover` lists the signatures needed, including any below another contract. */
@@ -119,13 +132,38 @@ export class Chain {
     return (await this.steady(() => this.rpc.getLatestLedger(), (a) => a.sequence >= this.seen)).sequence;
   }
 
-  /**
-   * Collects signatures and sends. `ready` holds entries signed earlier by
-   * someone else. The signed transaction is simulated again before sending, so
-   * a missing or wrong signature is refused without costing a fee.
-   */
+  /** Collects signatures, has the paying account sign, and sends. */
   async invoke<T>(payer: Signer, op: Op, signers: readonly Signer[] = [], ready: readonly Entry[] = []): Promise<Receipt<T>> {
-    const needed = await this.entriesFor(payer.address, op);
+    return this.send<T>(await payer.signTransaction(await this.prepare(payer.address, op, signers, ready)));
+  }
+
+  /**
+   * Everything but the paying account's own signature. `ready` holds entries
+   * signed earlier by someone else. The result is simulated with those
+   * signatures in place, so a missing or wrong one is refused here, before
+   * anyone else signs and without costing a fee.
+   */
+  async prepare(payer: string, op: Op, signers: readonly Signer[] = [], ready: readonly Entry[] = [], seconds = SEND_WITHIN): Promise<Transaction> {
+    const tx = await this.signedDraft(payer, op, signers, ready, seconds);
+    return rpc.assembleTransaction(tx, await this.simulate(tx)).build();
+  }
+
+  /**
+   * Sends a call that simulation already refuses, so the network itself refuses
+   * it and the refusal gets a public record. It borrows the fee and storage
+   * list of `like`, a call to the same function that would go through.
+   */
+  async sendRefused(payer: Signer, op: Op, ready: readonly Entry[], like: Transaction): Promise<never> {
+    const draft = await this.signedDraft(payer.address, op, [], ready, SEND_WITHIN);
+    const resources = like.toEnvelope().value.tx.ext;
+    if (!('value' in resources)) throw new DeskError('The honest call has no resources to copy.');
+    const tx = TransactionBuilder.cloneFrom(draft, { fee: like.fee, sorobanData: resources.value as xdr.SorobanTransactionData }).build();
+    await this.send(await payer.signTransaction(tx));
+    throw new Error('The network accepted a call it should have refused.');
+  }
+
+  private async signedDraft(payer: string, op: Op, signers: readonly Signer[], ready: readonly Entry[], seconds: number): Promise<Transaction> {
+    const needed = await this.entriesFor(payer, op);
     const validUntil = (await this.ledger()) + SIGNATURE_LEDGERS;
     const auth = await Promise.all(needed.map((entry) => {
       const who = inspectAuthEntry(entry).address;
@@ -135,12 +173,21 @@ export class Chain {
       return signer ? signer.signEntry(entry, validUntil) : entry;
     }));
 
-    const source = await this.account(payer.address);
-    const draft = this.build(source, op).operations[0]!;
+    const draft = this.build(await this.account(payer), op).operations[0]!;
     if (draft.type !== 'invokeHostFunction') throw new DeskError('Only contract calls can be sent this way.');
-    const tx = this.build(await this.account(payer.address), Operation.invokeHostFunction({ func: draft.func, auth }));
-    const checked = await this.simulate(tx);
-    return this.send<T>(await payer.signTransaction(rpc.assembleTransaction(tx, checked).build()));
+    return this.build(await this.account(payer), Operation.invokeHostFunction({ func: draft.func, auth }), seconds);
+  }
+
+  /** Sends a transaction that was signed somewhere else. */
+  async submit<T>(signed: string): Promise<Receipt<T>> {
+    let tx: ReturnType<typeof TransactionBuilder.fromXdr>;
+    try {
+      tx = TransactionBuilder.fromXdr(signed.trim(), this.network.passphrase);
+    } catch (cause) {
+      throw new DeskError('That is not a Stellar transaction. Paste the whole signed text.', null, { cause });
+    }
+    if (!('source' in tx)) throw new DeskError('Paste the transaction itself, not one wrapped by a fee payer.');
+    return this.send<T>(tx);
   }
 
   /** Ordinary payments and account settings, signed by everyone involved. */
@@ -154,7 +201,7 @@ export class Chain {
 
   private async send<T>(tx: Transaction): Promise<Receipt<T>> {
     const sent = await this.steady(() => this.rpc.sendTransaction(tx), (a) => a.status !== 'TRY_AGAIN_LATER');
-    if (sent.status === 'ERROR') throw new DeskError(`The network rejected this: ${JSON.stringify(sent.errorResult)}`);
+    if (sent.status === 'ERROR') throw rejected(JSON.stringify(sent.errorResult));
     const result = await this.steady(() => this.rpc.pollTransaction(sent.hash, { attempts: 60 }));
     if (result.status === 'NOT_FOUND') throw new DeskError(`No answer from the network yet. Check transaction ${sent.hash}.`);
     this.seen = Math.max(this.seen, result.ledger);
@@ -163,12 +210,25 @@ export class Chain {
   }
 }
 
+/** The network would not even try the transaction. */
+function rejected(detail: string): DeskError {
+  if (/(tx|op)_bad_auth/.test(detail)) return new DeskError('The network rejected this: it does not carry enough signatures from the paying account.');
+  if (/tx_(bad_seq|too_late)/.test(detail)) return new DeskError('This transaction is out of date. Prepare a new one and sign that.');
+  return new DeskError(`The network rejected this: ${detail}`);
+}
+
+function whyRefused(detail: string): string {
+  if (detail.includes('src_not_authorized')) return 'The network refused the payment: this account is frozen.';
+  if (/trapped/i.test(detail)) return 'The network ran this and refused it, so nothing changed. Something may have moved just before. Try again.';
+  return `The network refused this: ${detail}`;
+}
+
 /** The network ran the transaction and refused it. The hash is public proof. */
 export class RefusedOnChain extends DeskError {
   readonly hash: string;
 
   constructor(hash: string, detail: string) {
-    super(detail.includes('src_not_authorized') ? 'The network refused the payment: this account is frozen.' : `The network refused this: ${detail}`);
+    super(whyRefused(detail));
     this.name = 'RefusedOnChain';
     this.hash = hash;
   }

@@ -3,7 +3,7 @@
 // `npm run contracts:build` first, then copy the results to
 // packages/client/src/config.ts.
 //
-//   node scripts/deploy.ts [--desk]
+//   npm run deploy -- [--desk]
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Address, Keypair, Operation, hash, nativeToScVal } from '@stellar/stellar-sdk';
