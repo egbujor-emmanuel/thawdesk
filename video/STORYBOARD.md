@@ -1,23 +1,27 @@
-# Video storyboard
+# Video storyboard, version 2
 
 Status: waiting for approval. Nothing is recorded or rendered yet.
 
-About 2 minutes 9 seconds, 16:9. Real screens from the real site and Stellar's public explorer. British female voice (Kokoro bf_emma). A visible cursor that moves to what the voice names, soft click sounds, quiet music. No captions.
+About 2 minutes 35 seconds, 16:9. The problem comes first, then how each person uses it, from start to finish.
 
-| # | Time | Voice | On screen | Cursor |
-|---|---|---|---|---|
-| 1 | 0:00 | You run a shop. You hold eighty thousand dollars in a stablecoin. One customer disputes a fifty dollar payment, and the company behind the coin freezes your account. All of it. | `/try`. The gold block with 80,000 in it freezes over | Clicks "Freeze the shop", then rests on the number |
-| 2 | 0:15 | You try to pay your supplier. Stellar says no. | The payment is refused, in red | Clicks "Pay a supplier 1,000", then points at the refusal |
-| 3 | 0:22 | The company can only freeze everything or nothing. Thawdesk gives it a third choice. | The frozen block, with the disputed $50 as a thin red line at its right edge | Moves to the red line |
-| 4 | 0:31 | The shop signs an offer. Hold the fifty dollars. Let a neutral person decide. If nobody decides in time, the money comes back. | The offer form: amount, claimant, decider, time limit | Points at each as it is named, then signs |
-| 5 | 0:44 | Now suppose the company cheats. It changes fifty to one hundred, and signs. The network refuses, because the shop's signature covers the exact terms. | The changed amount, then the refusal | Clicks "Cheat: raise the amount first", points at the refusal |
-| 6 | 0:58 | So it accepts the real offer, with one signature. | The ice breaks and falls away from left to right, and stops at the disputed part. The number is clear again | Clicks "Accept as the company", then keeps still |
-| 7 | 1:07 | In one transaction, the account is unfrozen, and only the disputed fifty moves to a contract made for this case. | The same transaction on Stellar's explorer | Points at the unfreeze, then the transfer |
-| 8 | 1:19 | The supplier gets paid. The dispute carries on without the shop's rent money inside it. | The payment goes through, then the time limit passes and the 50 returns | Clicks "Pay the supplier 1,000", then "Send the held money back" |
-| 9 | 1:30 | It works with coins already on Stellar. The company gives up no control, and nobody has to ask us. The desk has no owner. | A live lookup of a real address: which coins can be frozen, and by whom | Types the address, points at two results |
-| 10 | 1:45 | Every step you saw is public. One command replays the whole story, with every refusal. Another checks our record against the network. | A terminal running `npm run verify`, ending in "Everything checked" | None |
-| 11 | 1:59 | It runs on Stellar's test network today. Thawdesk. Free a frozen balance, except the part in dispute. | The mark, the name and the address of the site | None |
+- **Voice:** Lily (ElevenLabs, British, female), as heard in the WINSHIFT trials. About 2,000 characters, inside the free plan. The free plan asks for "elevenlabs.io" in the YouTube title. If the monthly allowance has run out, Kokoro's Lily (bf_lily) is the free fallback.
+- **Motion graphics:** scenes 1 to 4, a drawn overlay in scene 7, and the end card. They use the site's own colours, typeface and ice.
+- **Everything else:** real screens of the real site on Stellar's test network, with a visible cursor that points to what the voice names. Soft clicks, quiet music. No captions.
 
-Rules kept: no invented numbers, a refusal shown and not just the good path, and the limits said out loud (test network only).
+| # | Time | Voice | On screen |
+|---|---|---|---|
+| 1 | 0:00 | A shop holds eighty thousand dollars in a stablecoin. One customer disputes fifty. The company behind the coin freezes the account. Not the fifty. All eighty thousand. | **Motion graphic.** A gold bar grows to 80,000. A thin red line marks the 50, to scale. Ice crosses the whole bar |
+| 2 | 0:15 | Rent, wages, suppliers. Every payment bounces. | **Motion graphic.** Three payments leave the bar, hit the ice and fall |
+| 3 | 0:21 | The company has no better button. On Stellar, a freeze covers the whole balance, or none of it. Thousands of tokens have a frozen balance today. | **Motion graphic.** A switch with two positions, everything and nothing. Then the count from the live network: 3,743 tokens on 23 December 2026 |
+| 4 | 0:33 | Thawdesk adds a third choice. Hold the fifty. Free the rest. Here is how each person uses it. | **Motion graphic.** The switch gains a middle position. The ice breaks and stops at the red line. The mark and name appear, then four people line up: the shop, the company, the customer, the decider |
+| 5 | 0:44 | If your account is frozen, open a case. The contract checks the freeze itself. Say how much is in dispute and why, then sign. You get a link to send to the company. | `/try` as the shop: the refused payment, the amount, the signature, the link |
+| 6 | 0:58 | Could the company change your fifty to five thousand? We tried. The network refuses, because your signature covers the exact amount. And that refusal is public. | Types 5,000, sends it, gets the refusal. Opens the failed transaction on Stellar's public explorer |
+| 7 | 1:11 | If you are the company, open the link. It shows the amount, the reason and the dates, already checked with the network. Sign once. One transaction unfreezes the account and moves only the fifty to a contract made for this case. | `/offer` as the company: points at each line, accepts, and the ice breaks up to the red line. **Overlay:** two arrows drawn from that transaction, unfreeze and 50 |
+| 8 | 1:29 | The shop pays its supplier. | The payment goes through |
+| 9 | 1:33 | If you are the customer, paste your address and follow your case. Your fifty stays held while the dispute is settled. | `/cases` as the claimant, then the case page |
+| 10 | 1:42 | If you are the decider, split the fifty as you judge fair, and say why. If nobody decides, the time limit passes, and anyone can send it back. | The case page as the decider: 20 to the customer, 30 back. Then the public record with the split. A second case ends by its time limit |
+| 11 | 1:57 | And anyone can paste an address to see which of their tokens could be frozen, and by whom. No wallet, nothing to sign. | A live lookup on the real network |
+| 12 | 2:07 | None of this is a mock-up. A script ran fifty steps on Stellar's test network, and one command checks every transaction. | A terminal running `npm run verify`, ending in "Everything checked" |
+| 13 | 2:19 | Try every side yourself, with test money, in about two minutes. Thawdesk. Free a frozen balance, except the part in dispute. | **End card.** The mark, the name, the site and repository addresses |
 
-Length of each scene follows the recorded voice, so times will move by a few seconds.
+Checks before the cut is shown: every number on screen is read from `evidence/`, the test network is named out loud, and scene lengths follow the recorded voice, so times will move by a few seconds.
