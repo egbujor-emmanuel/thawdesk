@@ -1,4 +1,4 @@
-import { StrKey, xdr } from '@stellar/stellar-sdk';
+import { xdr } from '@stellar/stellar-sdk';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   DeskError, MAINNET, TESTNET, whoRaised, decodeOffer, encodeOffer, explain, fingerprint, formatAmount, lookUp, parseAmount, readAddress, share, statementMatches, toHex, type Offer,
@@ -40,14 +40,56 @@ describe('lookup', () => {
       asset_type: 'credit_alphanum4', asset_code: code, asset_issuer: USDC, balance, is_authorized: authorized, is_clawback_enabled: clawback,
     });
     vi.stubGlobal('fetch', async (url: string) => url.endsWith(USDC)
-      ? reply({ balances: [], flags: { auth_revocable: true }, home_domain: 'circle.com' })
+      ? reply({ balances: [], flags: { auth_revocable: true, auth_immutable: false }, signers: [{ weight: 1 }], home_domain: 'circle.com' })
       : reply({ balances: [line('BIG', '900', true, true), line('ICE', '5', false, false), { asset_type: 'native', balance: '12.5' }], flags: { auth_revocable: false } }));
     const report = await lookUp(MAINNET, HOLDER);
     expect(report.lumens).toBe(125_000_000n);
-    expect(report.holdings.map((h) => [h.code, h.state, h.canBeFrozen, h.canBeTakenBack, h.domain])).toEqual([
-      ['ICE', 'frozen', true, false, 'circle.com'],
-      ['BIG', 'free', true, true, 'circle.com'],
+    expect(report.holdings.map((h) => [h.code, h.state, h.freezing, h.canBeTakenBack, h.domain])).toEqual([
+      ['ICE', 'frozen', 'on', false, 'circle.com'],
+      ['BIG', 'free', 'on', true, 'circle.com'],
     ]);
+  });
+
+  const holderOf = (count: number, balance = '1') => ({
+    flags: {}, signers: [], balances: Array.from({ length: count }, (_, i) => ({ asset_type: 'credit_alphanum4', asset_code: `T${i}`, asset_issuer: `issuer${i}`, balance, is_authorized: true })),
+  });
+
+  test('only calls freezing impossible when the company can never turn it on', async () => {
+    const companies = [
+      { flags: { auth_revocable: false, auth_immutable: false }, signers: [{ weight: 1 }] },
+      { flags: { auth_revocable: false, auth_immutable: true }, signers: [{ weight: 1 }] },
+      { flags: { auth_revocable: false, auth_immutable: false }, signers: [{ weight: 0 }] },
+      null,
+    ];
+    vi.stubGlobal('fetch', async (url: string) => {
+      const at = /issuer(\d)$/.exec(url)?.[1];
+      if (at === undefined) return reply(holderOf(4));
+      const company = companies[Number(at)];
+      return company ? reply(company) : reply({}, 404);
+    });
+    const { holdings } = await lookUp(MAINNET, HOLDER);
+    expect(holdings.map((h) => h.freezing)).toEqual(['off', 'never', 'never', 'off']);
+  });
+
+  test('an account full of tokens does not flood the network', async () => {
+    let [open, most, calls] = [0, 0, 0];
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (!url.includes('issuer')) return reply(holderOf(380));
+      calls += 1;
+      most = Math.max(most, ++open);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      open -= 1;
+      return reply({ flags: { auth_revocable: true }, signers: [{ weight: 1 }] });
+    });
+    const report = await lookUp(MAINNET, HOLDER);
+    expect(most).toBeLessThanOrEqual(8);
+    expect(calls).toBe(60);
+    expect([report.holdings.length, report.notShown]).toEqual([60, 320]);
+  });
+
+  test('leaves out tokens with nothing in them', async () => {
+    vi.stubGlobal('fetch', async () => reply(holderOf(3, '0.0000000')));
+    expect((await lookUp(MAINNET, HOLDER)).holdings).toEqual([]);
   });
 
   test('a failed lookup is an error, never an empty account', async () => {
@@ -93,14 +135,15 @@ describe('errors', () => {
     expect(explain(raw, 'desk').message).toMatch(/time to do this has passed/);
     expect(explain(raw, 'token').message).toMatch(/frozen/);
     expect(explain(raw, 'token').code).toBeNull();
+    expect(explain('HostError: Error(Contract, #2)', 'switch').message).toMatch(/must end/);
   });
   test('tells the desk and the token apart from the network events', () => {
     // Recorded on testnet from a release of a case that does not exist.
     const recorded = 'AAAAAAAAAAAAAAABsG5ILyELwmtEfMeYiNI8OLP1PH7x8FRa32VfBS/zcQEAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAABAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA==';
     const event = xdr.DiagnosticEvent.fromXdr(recorded, 'base64');
-    expect(whoRaised([event], TESTNET.desk)).toBe('desk');
-    const anotherDesk = StrKey.encodeContract(new Uint8Array(32).fill(7));
-    expect(whoRaised([event], anotherDesk)).toBe('token');
+    expect(whoRaised([event], new Map([[TESTNET.desk!, 'desk']]))).toBe('desk');
+    expect(whoRaised([event], new Map([[TESTNET.desk!, 'switch']]))).toBe('switch');
+    expect(whoRaised([event], new Map())).toBe('token');
   });
   test('a missing signature is named as such', () => expect(explain('HostError: Error(Auth, InvalidAction)').message).toMatch(/signature/));
 });

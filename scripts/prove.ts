@@ -4,7 +4,7 @@
 //   npm run prove
 import { mkdir, writeFile } from 'node:fs/promises';
 import {
-  DAY, Desk, DeskError, RefusedOnChain, TESTNET, acceptOffer, decodeOffer, encodeOffer, formatAmount, lookUp, parseAmount,
+  DAY, Desk, DeskError, FreezeSwitch, RefusedOnChain, TESTNET, acceptOffer, decodeOffer, encodeOffer, formatAmount, lookUp, parseAmount,
   pay, rehearse, setFrozen, signOffer, type Receipt, type Signer, type Terms,
 } from '@thawdesk/client';
 
@@ -15,6 +15,7 @@ const desk = new Desk(TESTNET);
 const { chain } = desk;
 const dollars = parseAmount;
 const HOLD_SECONDS = 120;
+const SHORT_FREEZE = 60;
 
 function log(step: Step) {
   steps.push(step);
@@ -88,19 +89,40 @@ async function run() {
   await done('Someone else sends the 50 back to the shop', desk.release(r.claimant, first));
   await refused('Release a second time', /moved on/, () => desk.release(r.claimant, first));
   await holds(r.holder, '79,000', 'Shop');
-  return { token: r.token, cases: [first, second], vaults: [vault, otherVault] };
+
+  const { made: timed, receipt } = await FreezeSwitch.create(chain, r.company, r.token, 30 * DAY);
+  log({ step: 'Company creates a freeze switch with a 30-day limit', result: 'done', tx: receipt.hash });
+  await done('Company hands its freeze button to the switch', timed.adopt(r.company, r.token));
+  await refused('Company uses its old button', /signature/, () => setFrozen(chain, r.company, r.token, r.holder.address, true));
+  await refused('Company freezes for 31 days', /limit/, () => timed.freeze(r.company, r.holder.address, now() + 31 * DAY, 'Too long.'));
+  const end = now() + SHORT_FREEZE;
+  await done('Company freezes the shop for one minute, with a reason', timed.freeze(r.company, r.holder.address, end, 'Checking a report.'));
+  await refused('Someone lifts that freeze early', /not reached/, () => timed.expire(r.claimant, r.holder.address));
+
+  await done('Company freezes the supplier for a day', timed.freeze(r.company, r.supplier.address, now() + DAY, 'A second refund.'));
+  const third = await done('Supplier opens a case', desk.open(r.supplier, r.token, 'A second refund is in dispute.'));
+  const last = await signOffer(desk, r.supplier, third, 'A second refund is in dispute.', terms('6', 3_600));
+  await done('Company accepts through the switch, still with one signature', acceptOffer(desk, r.company, last));
+  await holds(r.supplier, '990', 'Supplier');
+
+  await wait(Math.max(0, end + 8 - now()));
+  await done('Someone else ends the forgotten freeze', timed.expire(r.claimant, r.holder.address));
+  await done('Shop pays a supplier 1,000 again', pay(chain, r.holder, r.supplier.address, r.asset, dollars('1000')));
+
+  const cases = await Promise.all([first, second, third].map(async (id) => {
+    const { status, outcome } = await desk.case(id);
+    return { id, outcome: `${status}, ${outcome}` };
+  }));
+  return { token: r.token, deskCode: await chain.codeOf(desk.contract), switches: [timed.contract], cases, vaults: [vault, otherVault] };
 }
 
 const ranAt = new Date().toISOString();
-let outcome: Record<string, unknown>;
-try {
-  outcome = { passed: true, ...(await run()) };
-} catch (error) {
+const outcome = await run().catch((error: unknown) => {
   console.error(error);
-  outcome = { passed: false, error: String(error) };
-  process.exitCode = 1;
-}
+  console.error(`\nFailed after ${steps.length} steps. The last saved run was left as it is.`);
+  process.exit(1);
+});
 await mkdir('evidence', { recursive: true });
-const report = { ranAt, network: 'testnet', desk: TESTNET.desk, ...outcome, explorer: 'https://stellar.expert/explorer/testnet/tx/', steps };
+const report = { ranAt, network: 'testnet', desk: TESTNET.desk, passed: true, ...outcome, explorer: 'https://stellar.expert/explorer/testnet/tx/', steps };
 await writeFile('evidence/testnet.json', `${JSON.stringify(report, null, 2)}\n`);
-console.log(outcome.passed ? `\nPassed. ${steps.length} steps, saved to evidence/testnet.json` : '\nFailed.');
+console.log(`\nPassed. ${steps.length} steps, saved to evidence/testnet.json`);

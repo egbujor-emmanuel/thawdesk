@@ -31,7 +31,7 @@ const fragment = /* glsl */ `
     vec3 n = normalize(vFacing);
     // Each facet shifts what is beneath it, and splits its colours a little.
     vec2 at = vPlace.xy / size;
-    vec2 bend = n.xy * 7.0 / size;
+    vec2 bend = n.xy * size.x * 0.0052 / size;
     vec3 seen = vec3(
       texture2D(under, at - bend * 1.05).r,
       texture2D(under, at - bend).g,

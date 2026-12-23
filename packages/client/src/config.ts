@@ -7,6 +7,8 @@ export interface Network {
   readonly rpc: string | null;
   /** The deployed desk contract, or null where there is none. */
   readonly desk: string | null;
+  /** The uploaded code of the timed freeze switch, for companies that opt in. */
+  readonly switchCode: string | null;
 }
 
 export const TESTNET: Network = {
@@ -15,6 +17,7 @@ export const TESTNET: Network = {
   horizon: 'https://horizon-testnet.stellar.org',
   rpc: 'https://soroban-testnet.stellar.org',
   desk: 'CCYG4SBPEEF4E22EPTDZRCGSHQ4LH5J4P3Y7AVC235SV6BJP6NYQDHDZ',
+  switchCode: '9da8eb04776b4da2a421a971024f61c38ca9afc8af7a44dc2634e85b26dd61d8',
 };
 
 /** Read-only: used to look up real balances. The desk is not deployed here. */
@@ -24,6 +27,7 @@ export const MAINNET: Network = {
   horizon: 'https://horizon.stellar.org',
   rpc: null,
   desk: null,
+  switchCode: null,
 };
 
 export const DAY = 86_400;

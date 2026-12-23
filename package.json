@@ -13,12 +13,17 @@
     "start": "npm run dev -w @thawdesk/web",
     "build": "npm run build -w @thawdesk/web",
     "test": "vitest run --root packages/client",
-    "typecheck": "tsc -p packages/client",
+    "typecheck": "tsc -p packages/client && tsc -p packages/client/test && tsc -p scripts",
     "prove": "node scripts/prove.ts",
+    "verify": "node scripts/verify.ts",
+    "count-freezes": "node scripts/count-freezes.ts",
     "contracts:build": "stellar contract build",
     "contracts:test": "stellar contract build && cargo test"
   },
   "dependencies": {
     "@thawdesk/client": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5"
   }
 }

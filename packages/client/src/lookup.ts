@@ -4,6 +4,11 @@ import type { Network } from './config.ts';
 import { DeskError } from './errors.ts';
 
 export type HoldingState = 'free' | 'frozen';
+/** Whether the company can freeze today, could turn that on later, or never can. */
+export type Freezing = 'on' | 'off' | 'never';
+
+const MOST_SHOWN = 60;
+const AT_ONCE = 8;
 
 export interface Holding {
   readonly code: string;
@@ -12,14 +17,17 @@ export interface Holding {
   readonly domain: string | null;
   readonly balance: bigint;
   readonly state: HoldingState;
-  readonly canBeFrozen: boolean;
+  readonly freezing: Freezing;
   readonly canBeTakenBack: boolean;
 }
 
 export interface AccountReport {
   readonly address: string;
   readonly lumens: bigint;
+  /** Frozen first, then largest. Empty balances are left out. */
   readonly holdings: readonly Holding[];
+  /** How many more there are beyond the ones listed. */
+  readonly notShown: number;
 }
 
 export interface AssetTotals {
@@ -39,9 +47,15 @@ interface RawBalance {
 
 interface RawAccount {
   balances: RawBalance[];
-  flags: { auth_revocable: boolean };
+  flags: { auth_revocable: boolean; auth_immutable: boolean };
+  signers: { weight: number }[];
   home_domain?: string;
 }
+
+/** A closed company account. Whoever held its key could open it again. */
+const CLOSED: RawAccount = { balances: [], flags: { auth_revocable: false, auth_immutable: false }, signers: [] };
+
+class NotFound extends DeskError {}
 
 /** Accepts G and M addresses. Explains the ones it cannot use. */
 export function readAddress(text: string): string {
@@ -64,7 +78,7 @@ async function getJson<T>(url: string, missing: string): Promise<T> {
   } catch (cause) {
     throw new DeskError('Could not reach Stellar. Check your connection and try again.', null, { cause });
   }
-  if (response.status === 404) throw new DeskError(missing);
+  if (response.status === 404) throw new NotFound(missing);
   if (response.status === 429) throw new DeskError('Stellar is limiting requests. Wait a minute and try again.');
   if (!response.ok) throw new DeskError(`Stellar answered with an error (${response.status}). Try again.`);
   return (await response.json()) as T;
@@ -76,19 +90,44 @@ export async function lookUp(network: Network, text: string): Promise<AccountRep
     `${network.horizon}/accounts/${address}`,
     `This address has no account on Stellar's ${network.name} network.`,
   );
-  const held = account.balances.filter((b) => b.asset_issuer && b.asset_code);
-  const issuers = [...new Set(held.map((b) => b.asset_issuer!))];
-  const companies = new Map(
-    await Promise.all(
-      issuers.map(async (id) => [id, await getJson<RawAccount>(`${network.horizon}/accounts/${id}`, 'A token company on this account no longer exists.')] as const),
-    ),
-  );
+  const held = account.balances
+    .filter((b) => b.asset_issuer && b.asset_code && parseAmount(b.balance) > 0n)
+    .sort(frozenThenLargest);
+  const shown = held.slice(0, MOST_SHOWN);
+  const companies = await readCompanies(network, [...new Set(shown.map((b) => b.asset_issuer!))]);
   const lumens = account.balances.find((b) => b.asset_type === 'native');
   return {
     address,
     lumens: parseAmount(lumens?.balance ?? '0'),
-    holdings: held.map((b) => toHolding(b, companies.get(b.asset_issuer!)!)).sort(frozenThenLargest),
+    holdings: shown.map((b) => toHolding(b, companies.get(b.asset_issuer!)!)),
+    notShown: held.length - shown.length,
   };
+}
+
+/** A few at a time, because some accounts hold hundreds of tokens. */
+async function readCompanies(network: Network, ids: readonly string[]): Promise<ReadonlyMap<string, RawAccount>> {
+  const found = new Map<string, RawAccount>();
+  const queue = [...ids];
+  const worker = async () => {
+    for (let id = queue.shift(); id; id = queue.shift()) {
+      found.set(id, await getJson<RawAccount>(`${network.horizon}/accounts/${id}`, '').catch((error: unknown) => {
+        if (error instanceof NotFound) return CLOSED;
+        throw error;
+      }));
+    }
+  };
+  await Promise.all(Array.from({ length: AT_ONCE }, worker));
+  return found;
+}
+
+/**
+ * A company that has not turned freezing on may still do so later, unless its
+ * settings are locked for good or nobody holds a key to change them.
+ */
+function freezingBy({ flags, signers }: RawAccount): Freezing {
+  if (flags.auth_revocable) return 'on';
+  const nobodyCanSign = signers.length > 0 && signers.every((s) => s.weight === 0);
+  return flags.auth_immutable || nobodyCanSign ? 'never' : 'off';
 }
 
 function toHolding(raw: RawBalance, company: RawAccount): Holding {
@@ -98,15 +137,17 @@ function toHolding(raw: RawBalance, company: RawAccount): Holding {
     domain: company.home_domain || null,
     balance: parseAmount(raw.balance),
     state: raw.is_authorized === false ? 'frozen' : 'free',
-    canBeFrozen: company.flags.auth_revocable,
+    freezing: freezingBy(company),
     canBeTakenBack: raw.is_clawback_enabled === true,
   };
 }
 
-function frozenThenLargest(a: Holding, b: Holding): number {
-  if (a.state !== b.state) return a.state === 'frozen' ? -1 : 1;
-  if (a.balance === b.balance) return a.code.localeCompare(b.code);
-  return a.balance > b.balance ? -1 : 1;
+function frozenThenLargest(a: RawBalance, b: RawBalance): number {
+  const [aFrozen, bFrozen] = [a.is_authorized === false, b.is_authorized === false];
+  if (aFrozen !== bFrozen) return aFrozen ? -1 : 1;
+  const [left, right] = [parseAmount(a.balance), parseAmount(b.balance)];
+  if (left === right) return a.asset_code!.localeCompare(b.asset_code!, 'en', { numeric: true });
+  return left > right ? -1 : 1;
 }
 
 interface RawAsset {

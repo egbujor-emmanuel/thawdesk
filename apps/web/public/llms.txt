@@ -1,0 +1,11 @@
+# Thawdesk
+
+> Frees a frozen Stellar balance, except the part in dispute. The holder and the token company each sign once. One transaction unfreezes the account and moves only the disputed amount to a contract made for that case, for a limited time.
+
+Cases run on Stellar's test network. Looking up an address reads the live network. The site has no server.
+
+## Pages
+- [Look up an address](/): what is frozen, what could be, by whom, and who can take it back
+- [Try it with test money](/try): a full freeze and release on the test network, no wallet needed
+- [How it works](/how-it-works): the rules, and every transaction from a full test run
+- [Open a case](/open): for a frozen test network balance, with the Freighter wallet

@@ -1965,6 +1965,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "thawdesk-switch"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "thawdesk-vault"
 version = "0.1.0"
 dependencies = [

@@ -4,6 +4,7 @@ import { ANSWER_WINDOW_DAYS, DAY } from './config.ts';
 import { fingerprint, toHex, type Desk, type Terms } from './desk.ts';
 import { DeskError } from './errors.ts';
 import type { Signer } from './signer.ts';
+import { FreezeSwitch } from './switch.ts';
 
 /**
  * A deal signed by the holder and waiting for the company. The signature covers
@@ -22,11 +23,9 @@ const SECONDS_PER_LEDGER = 5;
 const VERSION = 1;
 
 export async function signOffer(desk: Desk, holder: Signer, caseId: string, statement: string, terms: Terms): Promise<Offer> {
-  // The company will pay the fee, so ask as the company. Asking as the holder
-  // would fold their approval into the transaction, leaving nothing to share.
-  const { token } = await desk.case(caseId);
-  const company = await desk.companyFor(token);
-  const entries = await desk.chain.entriesFor(company, desk.settleOperation(caseId, terms));
+  // The company will pay the fee. Asking as the holder would fold their approval
+  // into the transaction, leaving nothing to share.
+  const entries = await desk.chain.entriesForAnyone(desk.settleOperation(caseId, terms));
   const mine = entries.find((entry) => inspectAuthEntry(entry).address === holder.address);
   if (!mine) throw new DeskError('This wallet is not the holder named in the case.');
   const expiresAtLedger = (await desk.chain.ledger()) + (ANSWER_WINDOW_DAYS * DAY) / SECONDS_PER_LEDGER;
@@ -35,9 +34,14 @@ export async function signOffer(desk: Desk, holder: Signer, caseId: string, stat
 }
 
 /** Adds the company's signature and sends. The company pays the fee. */
-export function acceptOffer(desk: Desk, company: Signer, offer: Offer): Promise<Receipt<string>> {
+export async function acceptOffer(desk: Desk, company: Signer, offer: Offer): Promise<Receipt<string>> {
   const signed = xdr.SorobanAuthorizationEntry.fromXdr(offer.signed, 'base64');
-  return desk.chain.invoke<string>(company, desk.settleOperation(offer.caseId, offer.terms), [company], [signed]);
+  const { token, holder } = await desk.case(offer.caseId);
+  const freezeSwitch = await FreezeSwitch.controlling(desk, token);
+  const operation = freezeSwitch
+    ? freezeSwitch.acceptOperation(desk.contract, offer.caseId, holder, offer.terms)
+    : desk.settleOperation(offer.caseId, offer.terms);
+  return desk.chain.invoke<string>(company, operation, [company], [signed]);
 }
 
 /** True if the text in the link is the text the holder put on record. */

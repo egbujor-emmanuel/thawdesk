@@ -37,12 +37,15 @@ export function HowItWorks() {
       <h2>What stays with the company</h2>
       <p>The company keeps its freeze switch and never hands control to Thawdesk. It cannot be made to accept an offer, and it can freeze the account again later. If it does, anyone can put that on the case's record. Courts still outrank all of this.</p>
 
+      <h2>Freezes that must end</h2>
+      <p>A company can go one step further and hand its freeze button to a small contract of its own. From then on each freeze made there needs an end date and a reason on record, and once the date passes anyone can lift it. The company sets its own limit, up to 180 days, and still accepts offers with one signature. Its issuing account keeps Stellar's built-in freeze power until the company locks that account.</p>
+
       <h2>Why a company would sign</h2>
       <p>A company asked to freeze has to choose a side at once. A New York judge described the problem in November 2026: an issuer would act "at the risk of facing potential liability from the blocklisted party if it makes the wrong choice". Holding only the disputed sum protects the person claiming it without locking up everything else.</p>
       <p className="note">Quoted from <cite>Kaplan v. Circle</cite>, New York County, Index No. 650459/2026.</p>
 
       <h2>A full run on the test network</h2>
-      <p>On {ranOn} a script played every side of two cases, {steps.length} steps in all. The network refused {refusals} of them, as it should. Every link opens a public record. Refusals without a link were caught before sending, so they left none. Running <code>npm run prove</code> does all of it again with new accounts.</p>
+      <p>On {ranOn} a script played every side of {evidence.cases.length} cases, {steps.length} steps in all. The network refused {refusals} of them, as it should. Every link opens a public record. Refusals without a link were caught before sending, so they left none. Running <code>npm run prove</code> does all of it again with new accounts.</p>
       <ol className="log">
         {steps.map((s, i) => (
           <li key={i} className={s.result === 'refused' ? 'refused' : undefined}>
@@ -53,7 +56,7 @@ export function HowItWorks() {
       </ol>
 
       <h2>For developers</h2>
-      <p>The desk is <AccountLink address={TESTNET.desk!}>a contract on Stellar's test network</AccountLink>. It works with any token issued on Stellar whose company can freeze it, and needs no change to that token. A wallet or a compliance tool can use the same package as this site.</p>
+      <p>The desk is <AccountLink address={TESTNET.desk!}>a contract on Stellar's test network</AccountLink>. Running <code>npm run verify</code> checks its code and every transaction above against the network. It works with any token issued on Stellar whose company can freeze it, and needs no change to that token. A wallet or a compliance tool can use the same package as this site.</p>
       <p><Link to="/try" className="button">Try it with test money</Link></p>
     </main>
   );

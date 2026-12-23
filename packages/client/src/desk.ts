@@ -38,11 +38,11 @@ export interface Deal {
   readonly refrozenAt: number | null;
 }
 
-const address = (a: string) => new Address(a).toScVal();
-const bytes = (b: Uint8Array) => nativeToScVal(b, { type: 'bytes' });
-const seconds = (n: number) => nativeToScVal(BigInt(n), { type: 'u64' });
+export const address = (a: string) => new Address(a).toScVal();
+export const bytes = (b: Uint8Array) => nativeToScVal(b, { type: 'bytes' });
+export const seconds = (n: number) => nativeToScVal(BigInt(n), { type: 'u64' });
 const units = (n: bigint) => nativeToScVal(n, { type: 'i128' });
-const orNull = (n: bigint) => (n === 0n ? null : Number(n));
+export const orNull = (n: bigint) => (n === 0n ? null : Number(n));
 
 export const toHex = (b: Uint8Array) => Array.from(b, (n) => n.toString(16).padStart(2, '0')).join('');
 export const fromHex = (text: string) => {
@@ -51,7 +51,7 @@ export const fromHex = (text: string) => {
 };
 export const fingerprint = (text: string): Uint8Array => hash(new TextEncoder().encode(text) as never);
 
-function termsVal(t: Terms): xdr.ScVal {
+export function termsVal(t: Terms): xdr.ScVal {
   const symbol = ['symbol', null] as const;
   return nativeToScVal(
     { amount: units(t.amount), claimant: address(t.claimant), decider: address(t.decider), latest: seconds(t.latest), until: seconds(t.until) },
@@ -186,8 +186,8 @@ export class Desk {
     return !(await this.readToken<boolean>(token, 'authorized', address(who)));
   }
 
-  /** The company that can freeze this token. */
-  companyFor(token: string): Promise<string> {
+  /** Whoever holds the freeze button: the company itself, or its timed switch. */
+  controllerOf(token: string): Promise<string> {
     return this.readToken(token, 'admin');
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Desk, DeskError, TESTNET, acceptOffer, decodeOffer, formatAmount, share, statementMatches, type Case, type Offer } from '@thawdesk/client';
+import { Desk, DeskError, TESTNET, acceptOffer, companyOf, decodeOffer, formatAmount, share, statementMatches, type Case, type Offer } from '@thawdesk/client';
 import { IceBlock } from '../ice/IceBlock.tsx';
 import { AccountLink, Problem, TxLink, When } from '../ui/parts.tsx';
 import { Link, useTitle } from '../ui/router.tsx';
@@ -15,7 +15,7 @@ async function load(encoded: string): Promise<Loaded> {
   const offer = decodeOffer(encoded);
   const record = await desk.case(offer.caseId);
   if (!statementMatches(offer, record.statement)) throw new DeskError('The statement in this link is not the one put on record. Do not sign it.');
-  const [company, code, ledger] = await Promise.all([desk.companyFor(record.token), desk.tokenCode(record.token), desk.chain.ledger()]);
+  const [{ address: company }, code, ledger] = await Promise.all([companyOf(desk, record.token), desk.tokenCode(record.token), desk.chain.ledger()]);
   const expired = ledger > offer.expiresAtLedger || offer.terms.until <= Date.now() / 1000;
   return { offer, record, company, code, expired };
 }

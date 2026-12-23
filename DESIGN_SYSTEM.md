@@ -12,7 +12,8 @@ The block is real 3D: angular shards that bend the number behind them, so a froz
 | Name | Hex | Use |
 |---|---|---|
 | Frost | `#E3EDF1` | Page |
-| Glacier | `#A9CBD8` | Ice, frozen areas |
+| Glacier | `#A9CBD8` | Edges and quiet fills |
+| Ice | `#2E7C93` to `#12485A` | The frozen part of the block, with Frost text on it |
 | Deep water | `#0E3440` | Text, main buttons |
 | Slate | `#47636D` | Secondary text |
 | Marigold | `#F2A516` | Free money, only ever a fill behind Deep water text |

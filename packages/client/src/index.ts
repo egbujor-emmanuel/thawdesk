@@ -7,3 +7,4 @@ export * from './lookup.ts';
 export * from './offer.ts';
 export * from './rehearsal.ts';
 export * from './signer.ts';
+export * from './switch.ts';

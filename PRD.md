@@ -39,13 +39,26 @@ The company has a problem as well. In *Kaplan v. Circle* (N.Y. County, 2 Nov 202
 | R8 | An unanswered appeal frees the money, and a late reply cannot undo that |
 | R9 | Silence and repeat freezes stay on the record |
 
+### The timed freeze switch (optional, the company chooses it)
+
+A company can hand its freeze button to `contracts/switch`. This is a one-way step on the token. From then on:
+
+| # | Rule |
+|---|---|
+| S1 | Every freeze has an end date, within the company's own published limit and never past 180 days |
+| S2 | Every freeze carries the fingerprint of a written reason |
+| S3 | After the end date, anyone can lift the freeze. Before it, only the company can |
+| S4 | Renewing is allowed, needs a new transaction, and is counted |
+| S5 | A holder's signed offer works the same way, and the company still accepts with one signature |
+| S6 | The company cannot be the decider, directly or through the switch |
+
 ## 5. What it cannot do
 
-It cannot make a company sign. It cannot stop a company freezing the holder again; it records it. A court order can still override everything here.
+It cannot make a company sign. It cannot stop a company freezing the holder again; it records it. A court order can still override everything here. A company that adopts the switch still has Stellar's built-in freeze power on its issuing account, until it locks that account.
 
 ## 6. Architecture
 
-- `contracts/desk`: cases, deals, rules. `contracts/vault`: 1.5 KB, one per case.
+- `contracts/desk`: cases, deals, rules. `contracts/vault`: 1.5 KB, one per case. `contracts/switch`: optional, one per company.
 - `packages/client`: lookup, offers, signing. No UI, usable by a wallet or a compliance tool.
 - `apps/web`: static site. Reads Stellar's public endpoints directly. No server, no database, no keys.
 

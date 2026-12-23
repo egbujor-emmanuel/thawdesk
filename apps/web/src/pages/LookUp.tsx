@@ -13,12 +13,16 @@ const toCents = (units: bigint) => formatAmount(units - (units % 100_000n));
 
 interface Found { readonly network: Network; readonly report: AccountReport }
 
+/** Starts a sentence, but leaves a web address as it is written. */
+const capital = (who: string) => (who.startsWith('the ') ? `T${who.slice(1)}` : who);
+
 function holdingSentence(h: Holding): string {
   const who = h.domain ?? 'the company behind it';
   if (h.state === 'frozen') return `Frozen by ${who}. None of it can be sent.`;
-  if (h.canBeFrozen && h.canBeTakenBack) return `Free now. ${who} can freeze it or take it back.`;
-  if (h.canBeFrozen) return `Free now. ${who} can freeze all of it, but cannot take it back.`;
-  return 'Free, and nobody can freeze it.';
+  if (h.freezing === 'on' && h.canBeTakenBack) return `Free now. ${capital(who)} can freeze it or take it back.`;
+  if (h.freezing === 'on') return `Free now. ${capital(who)} can freeze all of it, but cannot take it back.`;
+  if (h.freezing === 'off') return `Free. ${capital(who)} cannot freeze it today, but could switch that on.`;
+  return 'Free, and nobody can ever freeze it.';
 }
 
 function blockFor(found: Found | null, picked: Holding | null, totals: AssetTotals | null): { state: BlockState; words: string } {
@@ -108,11 +112,12 @@ function Intro({ totals, failed }: { totals: AssetTotals | null; failed: boolean
 
 function Holdings({ found, picked, onPick }: { found: Found; picked: Holding | null; onPick: (h: Holding) => void }) {
   const { report, network } = found;
-  if (report.holdings.length === 0) return <p>This account holds only XLM.</p>;
-  const canFreeze = report.holdings.filter((h) => h.canBeFrozen).length;
+  if (report.holdings.length === 0) return <p>This account holds no tokens besides XLM.</p>;
+  const canFreeze = report.holdings.filter((h) => h.freezing === 'on').length;
   return (
     <section>
-      <h2>{canFreeze} of {report.holdings.length} {report.holdings.length === 1 ? 'token' : 'tokens'} here can be frozen</h2>
+      <h2>{canFreeze} of {report.holdings.length} {report.holdings.length === 1 ? 'token' : 'tokens'} here can be frozen today</h2>
+      {report.notShown > 0 && <p className="note">These are the {report.holdings.length} largest balances. {report.notShown} smaller ones are not shown.</p>}
       <ul className="rows">
         {report.holdings.map((h) => (
           <li key={`${h.code}${h.issuer}`}>

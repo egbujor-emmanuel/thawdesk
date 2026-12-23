@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Desk, TESTNET, formatAmount, share, type Case, type Deal, type Outcome, type Receipt, type Signer } from '@thawdesk/client';
+import { Desk, TESTNET, companyOf, formatAmount, share, type Case, type Company, type Deal, type Outcome, type Receipt, type Signer, type TimedFreeze } from '@thawdesk/client';
 import { IceBlock } from '../ice/IceBlock.tsx';
 import type { BlockState } from '../ice/scene.ts';
 import { AccountLink, Problem, TxLink, When, useNow } from '../ui/parts.tsx';
@@ -11,7 +11,9 @@ export interface FullCase {
   readonly record: Case;
   readonly deal: Deal | null;
   readonly code: string;
-  readonly company: string;
+  readonly company: Company;
+  /** Set if this freeze has an end date. */
+  readonly timed: TimedFreeze | null;
   readonly unanswered: boolean;
   readonly frozenNow: boolean;
 }
@@ -21,9 +23,10 @@ const desk = new Desk(TESTNET);
 async function load(id: string): Promise<FullCase> {
   const record = await desk.case(id);
   const [deal, code, company, unanswered, frozenNow] = await Promise.all([
-    desk.deal(id), desk.tokenCode(record.token), desk.companyFor(record.token), desk.unanswered(id), desk.isFrozen(record.token, record.holder),
+    desk.deal(id), desk.tokenCode(record.token), companyOf(desk, record.token), desk.unanswered(id), desk.isFrozen(record.token, record.holder),
   ]);
-  return { record, deal, code, company, unanswered, frozenNow };
+  const last = await company.freezeSwitch?.freezeOf(record.holder);
+  return { record, deal, code, company, timed: last?.active ? last : null, unanswered, frozenNow };
 }
 
 const ENDINGS: Record<Exclude<Outcome, 'Pending'>, string> = {
@@ -56,7 +59,7 @@ export function CasePage({ id }: { id: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
   const { busy, error, run } = useTask();
-  const now = useNow(full?.record.status === 'Held');
+  const now = useNow(full?.record.status === 'Held' || Boolean(full?.timed));
 
   const refresh = useCallback(() => load(id).then(setFull, (e: unknown) => setFailed(messageOf(e))), [id]);
   useEffect(() => { refresh(); }, [refresh]);
@@ -79,7 +82,8 @@ export function CasePage({ id }: { id: string }) {
       <dl>
         <div><dt>Balance when frozen</dt><dd>{formatAmount(record.frozenBalance)} {full.code}</dd></div>
         <div><dt>Account holder</dt><dd><AccountLink address={record.holder} />, {full.frozenNow ? 'frozen now' : 'not frozen now'}</dd></div>
-        <div><dt>Token company</dt><dd><AccountLink address={company} /></dd></div>
+        <div><dt>Token company</dt><dd><AccountLink address={company.address} />{company.freezeSwitch && ', using freezes that must end'}</dd></div>
+        {full.timed && <div><dt>This freeze ends</dt><dd><When at={full.timed.until} />, and then anyone can lift it</dd></div>}
         <div><dt>Opened</dt><dd><When at={record.openedAt} /></dd></div>
         <div><dt>Company answered</dt><dd>{record.answeredAt ? <When at={record.answeredAt} /> : deal ? 'By accepting the offer' : record.outcome === 'Lifted' ? 'By unfreezing the account' : 'Not yet'}</dd></div>
         {deal && (

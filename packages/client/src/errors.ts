@@ -36,19 +36,28 @@ const TOKEN_ERRORS: Readonly<Record<number, string>> = {
   13: 'One of the accounts in this payment has not agreed to hold this token.',
 };
 
-export type RaisedBy = 'desk' | 'token';
+const SWITCH_ERRORS: Readonly<Record<number, string>> = {
+  1: 'The longest freeze must be between 1 second and 180 days.',
+  2: "A freeze must end in the future, within the company's own limit.",
+  3: 'This account is already frozen. End that freeze first.',
+  4: 'There is no freeze here to end.',
+  5: 'This freeze has not reached its end date yet.',
+  6: 'The company cannot be the decider of its own dispute.',
+};
+
+export type RaisedBy = 'desk' | 'token' | 'switch';
+const MESSAGES = { desk: CONTRACT_ERRORS, token: TOKEN_ERRORS, switch: SWITCH_ERRORS } as const;
 
 /**
  * Turns a failed simulation into something readable, keeping the original.
- * Both contracts use small numbers, so the caller must say which one failed.
+ * All contracts use small numbers, so the caller must say which one failed.
  */
 export function explain(raw: string, raisedBy: RaisedBy = 'desk'): DeskError {
   const options = { cause: new Error(raw) };
   const code = /Error\(Contract, #(\d+)\)/.exec(raw)?.[1];
   if (code) {
-    const fromDesk = raisedBy === 'desk';
-    const known = (fromDesk ? CONTRACT_ERRORS : TOKEN_ERRORS)[Number(code)];
-    if (known) return new DeskError(known, fromDesk ? Number(code) : null, options);
+    const known = MESSAGES[raisedBy][Number(code)];
+    if (known) return new DeskError(known, raisedBy === 'desk' ? Number(code) : null, options);
   }
   if (/Error\(Auth/.test(raw)) {
     return new DeskError('A required signature is missing or covers different terms.', null, options);
