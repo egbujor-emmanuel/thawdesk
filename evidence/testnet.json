@@ -1,0 +1,139 @@
+{
+  "ranAt": "2026-12-23T17:19:24.109Z",
+  "network": "testnet",
+  "accounts": {
+    "company": "GDIJAVBIBPS4DGB5B6XXQY7EVUHY7E2BKLOHNMKV5J67GPZGO7QMG4G6",
+    "shop": "GC452LDECZQE6CFPRER3RZZN77W4BGCN3RJV7SL6NDEFA6Q4GTN5YFWQ",
+    "cafe": "GCQUSBFB7UQCIG77JCGAJJYRQT3L74ZIFYCGHGQOD4O7CTJRAA6FTO5I",
+    "supplier": "GAVUAV32GGJDR2TVP7347N347WZX4BZDBO5FJTF4CG22UISB7BTMPD3Z",
+    "claimant": "GDR3AF6LH5RCBFILBBEOIPSGEUFAJABBYGF2HXUKEYXUQYQZEOMDPQWA",
+    "decider": "GBMKSDPWWMXWSW2OPRFC6XKRRFZJHYEQ2NYIELCK3OT72SLFS6GQXUT4",
+    "stranger": "GD4UPXOSAM2TLVZPB52W4BBCQYO3K5HVCLRCKWWXA7ZCTYYEP7WR2O7C"
+  },
+  "contracts": {
+    "desk": "CCYG4SBPEEF4E22EPTDZRCGSHQ4LH5J4P3Y7AVC235SV6BJP6NYQDHDZ",
+    "token": "CDPAMTDXTB6YEVINLN25A4J4OMTMTXSRJ26ZMLJK3UMNBQTMOGZVSDIC",
+    "deskWasm": "e1702919af897589faeb96647b7532727f67923ba2136649d5001efda49bc6a3",
+    "vaultWasm": "2c0b33f91d7eaeca97deb8b5594f15b53061f8784cf6b1e8ac6c47d5120aeaba"
+  },
+  "steps": [
+    {
+      "step": "seven throwaway accounts funded by Friendbot"
+    },
+    {
+      "step": "token set up like USDC (freezing on, clawback off): shop holds 80,000, cafe 500",
+      "tx": "068076f1c78512e7662427b2c5e046f5da481803127e06af5b1e43776ec4cbb3"
+    },
+    {
+      "step": "token contract created",
+      "tx": "111e022bf0fcf4237cf9378829a5ae6f81dcb8067e505edb839c7abc237d1b95"
+    },
+    {
+      "step": "upload thawdesk_vault.wasm (1530 bytes)",
+      "tx": "58e86b61d00f1b345132a50a56884f7839e6a97591a17699da76b4e49be2ed3c"
+    },
+    {
+      "step": "upload thawdesk_desk.wasm (20365 bytes)",
+      "tx": "a550f0ede4f74399557ca25591f3ed3ab0a6b9ace2678c5e26b4f53f80ac2129"
+    },
+    {
+      "step": "desk deployed",
+      "tx": "16bddfb8c53e14082814d0b5261c5de0d3404779a66d0774bd750afe9a4bb0fb"
+    },
+    {
+      "step": "open a case while not frozen",
+      "refused": true,
+      "error": "HostError: Error(Contract, #3)"
+    },
+    {
+      "step": "company freezes the shop",
+      "tx": "fbbb6057df8f8493fee33bda5f95c816974310f8b3f9461c1cee5e1bf0143937"
+    },
+    {
+      "step": "shop tries to pay a supplier 1,000",
+      "refused": true,
+      "error": "failed on-chain: {\"fee_charged\":\"100\",\"result\":{\"tx_failed\":[{\"op_inner\":{\"payment\":\"src_not_authorized\"}}]},\"ext\":\"v0\"}",
+      "tx": "b2e67ffe2829eee8c3e60dd537ec04731a756519ff9d8d44268b4299f4ebecee"
+    },
+    {
+      "step": "shop opens a case",
+      "tx": "857f1101f2d38747daf7b2e538e20368af3d0c9f2a1084df7936126e66316962",
+      "case": "0bfd5f31c6c706fc3b09913b8c5adee89d9070e8d4354a8f12503a923649cb4f"
+    },
+    {
+      "step": "settle with only the shop signing",
+      "refused": true,
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    {
+      "step": "settle with only the company signing",
+      "refused": true,
+      "error": "HostError: Error(Auth, InvalidAction)"
+    },
+    {
+      "step": "both sign, a stranger submits: 50 held, the rest freed",
+      "tx": "74297e98ec981a5ed93d4c67013ab28a7c82993c15aa98b47c87d48daf30cedd",
+      "vault": "CDNFQO2YETC5SDYNRV62UN2EDO4DCRQVY7KMBBPPX35VPZMZEAQSJEOL"
+    },
+    {
+      "step": "shop pays the supplier 1,000",
+      "tx": "6aac7776614b961f3b6d2912665eb3f3422f7e12973e00920de3c6928aa85ccd"
+    },
+    {
+      "step": "company freezes the cafe",
+      "tx": "dc5cc400918776a8d1ccaf359f193c2d8dca11bb108c8082afa8eea87a9432e0"
+    },
+    {
+      "step": "cafe opens a case",
+      "tx": "02a55382096eb3644ef4b864c13c84205f8b781f620b44ac98d92bd62d003431",
+      "case": "f60796ae0dea5f0504797c180657148d2fb8df03748f8d96c3e314c36e1d4e01"
+    },
+    {
+      "step": "cafe settles: 10 held in a different vault",
+      "tx": "72c2a0d38b8c4887e18796a92859b256c0e2b6d17a185e0aaaca7b95ba911bfb",
+      "vault": "CCOXVTLXYZP4VANZBZI3L6SGQK4VI6GNZM7DIPDEM5FJRKPWEX33MSS5"
+    },
+    {
+      "step": "release before the limit",
+      "refused": true,
+      "error": "HostError: Error(Contract, #10)"
+    },
+    {
+      "step": "company freezes the shop's vault",
+      "tx": "05598519a1cfd83792e528ae9923c0b63f52766ac3a864a801043699f28a838f"
+    },
+    {
+      "step": "release from the frozen vault",
+      "refused": true,
+      "error": "HostError: Error(Contract, #11)"
+    },
+    {
+      "step": "the cafe's vault still works: decider awards 4, returns 6",
+      "tx": "5aa4e5138dcd1bf4547375e4946f1f25cdd73084aa4ac8b6b5d19957c03628b5"
+    },
+    {
+      "step": "balance checked on Horizon: 496"
+    },
+    {
+      "step": "balance checked on Horizon: 4"
+    },
+    {
+      "step": "company unfreezes the shop's vault",
+      "tx": "67047f2efbe92675c5a8fd094411243f6b10ecd7c8bad3061668f6d92b542f34"
+    },
+    {
+      "step": "a stranger sends the 50 back to the shop",
+      "tx": "ceba17529fa15789ca6b82854978d709bde1f57d35256c3ce6cde232c9fc63cf"
+    },
+    {
+      "step": "release a second time",
+      "refused": true,
+      "error": "HostError: Error(Contract, #6)"
+    },
+    {
+      "step": "balance checked on Horizon: 79000"
+    }
+  ],
+  "passed": true,
+  "explorer": "https://stellar.expert/explorer/testnet"
+}

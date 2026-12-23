@@ -1,0 +1,7 @@
+{
+  "name": "thawdesk",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "workspaces": ["packages/*"]
+}
