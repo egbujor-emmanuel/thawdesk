@@ -7,7 +7,7 @@ let visitor: Promise<Signer> | null = null;
 export function anyone(desk: Desk): Promise<Signer> {
   visitor ??= (async () => {
     const signer = keySigner(Keypair.random(), TESTNET.passphrase);
-    await desk.chain.rpc.fundAddress(signer.address);
+    await desk.chain.fund(signer.address);
     return signer;
   })();
   visitor.catch(() => { visitor = null; });

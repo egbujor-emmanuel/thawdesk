@@ -1,4 +1,4 @@
-import { Asset, StrKey, extractBaseAddress } from '@stellar/stellar-sdk';
+import { Address, Asset, StrKey, extractBaseAddress, xdr } from '@stellar/stellar-sdk';
 import { parseAmount } from './amount.ts';
 import type { Network } from './config.ts';
 import { DeskError } from './errors.ts';
@@ -9,6 +9,8 @@ export type Freezing = 'on' | 'off' | 'never';
 
 const MOST_SHOWN = 60;
 const AT_ONCE = 8;
+/** The most Horizon returns at once. */
+const HORIZON_PAGE = 200;
 
 export interface Holding {
   readonly code: string;
@@ -94,11 +96,34 @@ export async function canReceive(network: Network, address: string, code: string
   }
 }
 
-/** The tokens an account has issued, as contract addresses. */
+/** Every token an account has issued, as contract addresses. */
 export async function tokensIssuedBy(network: Network, address: string): Promise<string[]> {
-  const query = new URLSearchParams({ asset_issuer: address, limit: String(MOST_SHOWN) });
-  const page = await getJson<{ _embedded: { records: { asset_code: string }[] } }>(`${network.horizon}/assets?${query}`, '');
-  return page._embedded.records.map((a) => new Asset(a.asset_code, address).contractId(network.passphrase));
+  const codes: string[] = [];
+  for (let cursor = ''; ;) {
+    const query = new URLSearchParams({ asset_issuer: address, limit: String(HORIZON_PAGE), cursor });
+    const { _embedded: { records } } = await getJson<{ _embedded: { records: { asset_code: string; paging_token: string }[] } }>(`${network.horizon}/assets?${query}`, '');
+    codes.push(...records.map((r) => r.asset_code));
+    if (records.length < HORIZON_PAGE) return codes.map((code) => new Asset(code, address).contractId(network.passphrase));
+    cursor = records.at(-1)!.paging_token;
+  }
+}
+
+interface RawOperation { type: string; parameters?: { type: string; value: string }[] }
+
+/** The contracts an account called lately, most recent first. */
+export async function contractsCalledBy(network: Network, address: string): Promise<string[]> {
+  const query = new URLSearchParams({ order: 'desc', limit: String(HORIZON_PAGE) });
+  try {
+    const { _embedded: { records } } = await getJson<{ _embedded: { records: RawOperation[] } }>(`${network.horizon}/accounts/${address}/operations?${query}`, '');
+    const called = records.flatMap(({ type, parameters }) => {
+      const first = type === 'invoke_host_function' ? parameters?.[0] : undefined;
+      return first?.type === 'Address' ? [Address.fromScVal(xdr.ScVal.fromXdr(first.value, 'base64')).toString()] : [];
+    });
+    return [...new Set(called)];
+  } catch (error) {
+    if (error instanceof NotFound) return [];
+    throw error;
+  }
 }
 
 async function getJson<T>(url: string, missing: string): Promise<T> {

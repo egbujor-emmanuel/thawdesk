@@ -1,6 +1,6 @@
 # Video storyboard, version 2
 
-Status: waiting for approval. Nothing is recorded or rendered yet.
+Status: approved on 23 December 2026. The first cut is shown before anything is published.
 
 About 2 minutes 35 seconds, 16:9. The problem comes first, then how each person uses it, from start to finish.
 
@@ -21,7 +21,7 @@ About 2 minutes 35 seconds, 16:9. The problem comes first, then how each person 
 | 9 | 1:33 | If you are the customer, paste your address and follow your case. Your fifty stays held while the dispute is settled. | `/cases` as the claimant, then the case page |
 | 10 | 1:42 | If you are the decider, split the fifty as you judge fair, and say why. If nobody decides, the time limit passes, and anyone can send it back. | The case page as the decider: 20 to the customer, 30 back. Then the public record with the split. A second case ends by its time limit |
 | 11 | 1:57 | And anyone can paste an address to see which of their tokens could be frozen, and by whom. No wallet, nothing to sign. | A live lookup on the real network |
-| 12 | 2:07 | None of this is a mock-up. A script ran fifty steps on Stellar's test network, and one command checks every transaction. | A terminal running `npm run verify`, ending in "Everything checked" |
+| 12 | 2:07 | None of this is a mock-up. A script ran more than fifty steps on Stellar's test network, and one command checks every transaction. | A terminal running `npm run verify`, ending in "Everything checked" |
 | 13 | 2:19 | Try every side yourself, with test money, in about two minutes. Thawdesk. Free a frozen balance, except the part in dispute. | **End card.** The mark, the name, the site and repository addresses |
 
 Checks before the cut is shown: every number on screen is read from `evidence/`, the test network is named out loud, and scene lengths follow the recorded voice, so times will move by a few seconds.

@@ -97,6 +97,8 @@ dd { margin: 0; }
 
 .log { padding-left: 1.6rem; display: grid; gap: 0.45rem; }
 .log small { display: block; }
+.proof { display: grid; gap: 0.8rem; }
+.proof code { overflow-wrap: anywhere; }
 .log .refused { color: var(--dispute-text); }
 .log .refused small { color: inherit; }
 

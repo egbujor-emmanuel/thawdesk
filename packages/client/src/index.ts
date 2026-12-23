@@ -4,6 +4,7 @@ export * from './chain.ts';
 export * from './config.ts';
 export * from './desk.ts';
 export * from './errors.ts';
+export * from './history.ts';
 export * from './lookup.ts';
 export * from './offer.ts';
 export * from './rehearsal.ts';

@@ -3,7 +3,7 @@ import { ANSWER_WINDOW_DAYS, DAY, formatAmount, parseAmount, type Desk, type Rec
 import { anyone } from '../ui/visitor.ts';
 import { SignIn } from '../ui/SignIn.tsx';
 import { peopleAt } from '../ui/practice.ts';
-import type { FullCase } from './CasePage.tsx';
+import type { FullCase } from './words.ts';
 
 interface Props {
   desk: Desk;

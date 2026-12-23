@@ -1,0 +1,15 @@
+{
+ "s01": "A shop holds eighty thousand dollars in a stablecoin. One customer disputes fifty. The company behind the coin freezes the account. Not the fifty. All eighty thousand.",
+ "s02": "Rent, wages, suppliers. Every payment bounces.",
+ "s03": "And the company has no better button. On Stellar, a freeze covers the whole balance, or none of it. Thousands of tokens have a frozen balance today.",
+ "s04": "Thawdesk adds a third choice. Hold the fifty. Free the rest. Here is how each person uses it.",
+ "s05": "If your account is frozen, open a case. The contract checks the freeze itself. Say how much is in dispute and why, then sign. You get a link to send to the company.",
+ "s06": "Could the company change your fifty to five thousand? We tried. The network refuses, because your signature covers the exact amount. And that refusal is public.",
+ "s07": "If you are the company, open the link. It shows the amount, the reason and the dates, already checked with the network. Sign once. One transaction unfreezes the account, and moves only the fifty to a contract made for this case.",
+ "s08": "The shop pays its supplier.",
+ "s09": "If you are the customer, paste your address and follow your case. Your fifty stays held while the dispute is settled.",
+ "s10": "If you are the decider, split the fifty as you judge fair, and say why. If nobody decides, the time limit passes, and anyone can send it back.",
+ "s11": "And anyone can paste an address to see which of their tokens could be frozen, and by whom. No wallet, nothing to sign.",
+ "s12": "None of this is a mock-up. A script ran more than fifty steps on Stellar's test network, and one command checks every transaction.",
+ "s13": "Try every side yourself, with test money, in about two minutes. Thawdesk. Free a frozen balance, except the part in dispute."
+}

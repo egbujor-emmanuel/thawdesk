@@ -24,6 +24,8 @@ const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 const TRIES = 6;
 const PAUSE_MS = 1_500;
 
+const accountKey = (address: string) => xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrPublicKey() }));
+
 /** The first error event comes from the contract that failed; later ones only pass it on. */
 export function whoRaised(events: readonly xdr.DiagnosticEvent[], ours: ReadonlyMap<string, RaisedBy>): RaisedBy {
   const first = events.map((e) => e.event).find((e) => scValToNative(e.body.v0.topics[0]!) === 'error');
@@ -74,8 +76,23 @@ export class Chain {
     return new Account(address, (await this.entry(address)).seqNum.toString());
   }
 
+  /**
+   * Creates a test account. The free service behind this drops requests, and
+   * sometimes creates the account but loses the reply.
+   */
+  async fund(address: string): Promise<void> {
+    await this.steady(async () => {
+      try {
+        await this.rpc.fundAddress(address);
+      } catch (error) {
+        const { entries } = await this.rpc.getLedgerEntries(accountKey(address));
+        if (entries.length === 0) throw error;
+      }
+    });
+  }
+
   private async entry(address: string) {
-    const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrPublicKey() }));
+    const key = accountKey(address);
     const { entries } = await this.steady(() => this.rpc.getLedgerEntries(key), (a) => a.entries.length > 0 && a.latestLedger >= this.seen);
     const found = entries[0]?.val;
     if (found?.type !== 'account') throw new DeskError(`This account does not exist on the ${this.label} yet. It needs some XLM first.`);

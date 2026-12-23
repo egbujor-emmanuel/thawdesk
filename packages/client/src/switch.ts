@@ -85,9 +85,13 @@ export class FreezeSwitch {
     return this.chain.invoke(payer, this.call('expire', address(holder)));
   }
 
-  /** Moves the company's role to another account. Both must sign. Needed before locking the issuing account. */
+  /**
+   * Moves the company's role to another account. Both must sign. Needed before
+   * locking the issuing account. The new account sends it, so its own history
+   * shows from the start that it runs this switch.
+   */
   changeCompany(company: Signer, next: Signer) {
-    return this.chain.invoke(company, this.call('change_company', address(next.address)), [company, next]);
+    return this.chain.invoke(next, this.call('change_company', address(next.address)), [company, next]);
   }
 
   acceptOperation(desk: string, id: string, holder: string, terms: Terms) {

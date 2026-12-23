@@ -87,6 +87,20 @@ export class Desk {
     return { hash: tx, value: toHex(value) };
   }
 
+  /** Opens a case, or picks up one opened earlier with the same statement. */
+  async openOrResume(holder: Signer, token: string, statement: string): Promise<{ id: string; opened: Receipt | null }> {
+    const active = await this.activeCase(token, holder.address);
+    if (!active) {
+      const opened = await this.open(holder, token, statement);
+      return { id: opened.value, opened };
+    }
+    const { statement: recorded } = await this.case(active);
+    if (recorded !== toHex(fingerprint(statement))) {
+      throw new DeskError('You already have an open case for this balance, with a different statement. Type that statement exactly, or withdraw the case first.');
+    }
+    return { id: active, opened: null };
+  }
+
   settleOperation(id: string, terms: Terms) {
     return this.call('settle', bytes(fromHex(id)), termsVal(terms));
   }
@@ -173,6 +187,11 @@ export class Desk {
     }
   }
 
+  /**
+   * True if nothing was put on record within 7 days: no answer, no deal, and
+   * no note that the freeze was lifted. The contract cannot see a freeze being
+   * lifted until someone notes it.
+   */
   unanswered(id: string): Promise<boolean> {
     return this.chain.read(this.call('unanswered', bytes(fromHex(id))));
   }

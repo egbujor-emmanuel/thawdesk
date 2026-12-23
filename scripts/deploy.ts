@@ -11,7 +11,7 @@ import { Chain, TESTNET, keySigner, toHex } from '@thawdesk/client';
 
 const chain = new Chain(TESTNET);
 const payer = keySigner(Keypair.random(), TESTNET.passphrase);
-await chain.rpc.fundAddress(payer.address);
+await chain.fund(payer.address);
 
 async function upload(name: string): Promise<Uint8Array> {
   const wasm = await readFile(`target/wasm32v1-none/release/thawdesk_${name}.wasm`);

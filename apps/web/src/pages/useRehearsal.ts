@@ -138,10 +138,10 @@ export function useRehearsal() {
     offer: ({ amount, statement }: Dispute) => run('offer', async () => {
       let id = caseId;
       if (!id) {
-        const opened = await desk.current!.open(p.holder, p.token, statement);
-        id = opened.value;
+        const found = await desk.current!.openOrResume(p.holder, p.token, statement);
+        id = found.id;
         setCaseId(id);
-        add({ text: 'Shop opened a case, and the contract confirmed the freeze', tx: opened.hash });
+        add({ text: 'Shop opened a case, and the contract confirmed the freeze', ...(found.opened && { tx: found.opened.hash }) });
       }
       const signed = await sign(p, id, statement, amount);
       setOffer(signed);

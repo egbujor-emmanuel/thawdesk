@@ -49,6 +49,17 @@ Or paste any Stellar address on the first page to see which of its tokens can be
 - **The token company's compliance team**, who today can only freeze everything or nothing. They see every case about their token and accept with one signature, or several.
 - **The person who disputes the payment**, whose money stays held while someone neutral decides.
 
+Freezes that catch more than the dispute are in the news. In May 2026 a court ordered Circle to block one contract over one person's deposit, and [12.6 million USDC was locked](https://www.theblock.co/news/markets/2026-05-30-court-ordered-circle-freeze-traps-12-6-million-in-zama-cusdc-contract-amid-overnight-finance-suit-403091), including other users' money. In March, [sixteen business wallets](https://www.theblock.co/news/business/2026-03-25-circle-unfreezes-usdc-395190) were reported frozen over one civil case. Both were on other networks, with the same all-or-nothing switch Stellar's assets have.
+
+**Why a token company would sign.** It keeps the disputed money held, stops blocking money nobody disputes, and leaves the decision to someone both sides chose. In September 2025 Circle's president said the company was ["thinking through" refunds for fraud and disputes](https://finance.yahoo.com/news/circle-examines-ways-reverse-transactions-152509579.html) while still wanting payments to be final. Issuers of regulated tokens already ask for partial freezes, which is why ERC-3643 and OpenZeppelin's RWA token have them.
+
+| Freeze | Does Thawdesk fit? |
+|---|---|
+| A disputed payment, a mistaken transfer, a refund claim | Yes. The amount is known and only part of the balance |
+| A civil claim for a set sum | Yes, if the order allows the rest to be released |
+| Stolen money that passed through an honest business | Yes, for the traced amount |
+| Sanctions, or an account that is itself criminal | No. The whole account is meant to stay frozen |
+
 On 23 December 2026 we read all 447,260 tokens on Stellar's live network. Companies could freeze balances of 104,866 of them, and 3,743 had at least one balance frozen that day, including Circle's USDC (979,527 in one account) and EURC (10,468 in one account). Many of the others are small or copy a known name, and the network keeps no reason for any freeze. The full list is in [evidence/mainnet-freezes.json](evidence/mainnet-freezes.json), and `npm run count-freezes` counts again.
 
 ## How it works
@@ -71,7 +82,7 @@ sequenceDiagram
 
 - **Both must agree to the same terms.** The holder's signature covers the amount, the time limit, the claimant and the decider. If the company changes 50 to 5,000, the network refuses it.
 - **The hold ends by itself.** Once the time limit passes, anyone can send the money back, and no hold is agreed for longer than 180 days. A company that freezes the vault or the holder again can delay the payment, and the payment works as soon as that freeze ends.
-- **Silence counts.** A case left unanswered for 7 days stays marked that way, even if the company accepts later. An appeal the decider ignores for 7 days ends the hold.
+- **Silence counts.** A case with nothing on record from the company for 7 days stays marked that way, even if the company accepts later. A company that simply unfreezes the account should record it, which takes one click and which anyone can do. An appeal the decider ignores for 7 days ends the hold.
 - **Each case has its own vault.** Freezing one does not affect another.
 - **Nobody needs a link to follow a case.** The desk lists the cases for each address, so a compliance team can see everything waiting for it.
 - **Nobody runs the desk.** It has no owner, no upgrade path and no fee.
@@ -82,11 +93,11 @@ The token needs no change, and the company gives up no control. That makes it us
 
 A company can go further and hand its freeze button to its own copy of [`contracts/switch`](contracts/switch/src/lib.rs). From then on, every freeze made there needs an end date and a reason on record. Once the date passes, anyone can lift it. The company still issues its token and accepts offers through the switch.
 
-This step cannot be undone, and it has a price: the switch has no way to take money back, so a token with clawback loses that power. The company's issuing account keeps Stellar's built-in freeze until the company locks that account. It can move its role to another account, lock that one, and carry on issuing through the switch. The saved run does exactly that.
+This step cannot be undone, and it has a price: the switch has no way to take money back, so a token with clawback loses that power. The company's issuing account keeps Stellar's built-in freeze until the company locks that account. It can move its role to another account, lock that one, and carry on issuing through the switch. Its cases follow it to the new account. The saved run does exactly that.
 
 ## What is new here
 
-A freeze on one of Stellar's built-in assets always covers the whole balance. Thawdesk lets part of it stay held while the rest moves, without changing the asset. The two sides could set money aside with an ordinary Stellar transaction, but nobody neutral could then split it, extend it or hear an appeal, and nothing would show that the freeze was real or that the company went silent. Thawdesk adds all of that by combining three things Stellar already has:
+A freeze on one of Stellar's built-in assets always covers the whole balance. Thawdesk lets part of it stay held while the rest moves, without changing the asset. Two careful signers could build part of this by hand, with a co-signed transaction and an escrow account that needs two of three signatures. Thawdesk adds what that cannot do: the decider can act alone but only inside limits both sides signed, the money can only ever reach the claimant or the holder, and the freeze, the silence, the appeal and the split are all on record. It does so by combining three things Stellar already has:
 
 1. The built-in token contract, which reports freezes and lets the company lift one from a contract call.
 2. Signed authorizations, so a holder can sign first and the company can finish later, in one transaction.
@@ -101,6 +112,7 @@ Related work, and how it differs:
 | ERC-3643 | Same, on Ethereum | Same |
 | ERC-20R (Stanford, 2022) | Transfers that can be reversed after a dispute | Needs a new kind of token |
 | A plain Stellar transaction signed by both sides, with a claimable balance | Unfreezes the holder and sets the disputed amount aside, with no contract | A claimable balance goes to one person or the other. It cannot be split by a neutral decider, extended within an agreed limit or appealed, and it leaves no case that shows the freeze was real or that the company stayed silent. If only a refund on a date is needed, it is simpler than Thawdesk |
+| The same transaction, with an escrow account controlled by the holder, the company and a decider (any two of three) | Unfreezes the holder, and lets the decider split the money together with one side | The decider needs one side's signature every time, any two signers can send the money anywhere, and the refund date needs a second transaction signed in advance. There is no appeal and no record of the freeze or of silence |
 | Circle's Refund Protocol | Escrow agreed before a payment | Does not help once a balance is frozen |
 
 ## Use it in your own app

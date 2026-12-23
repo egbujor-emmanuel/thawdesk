@@ -1,7 +1,7 @@
-import { Account, Keypair, Operation, TransactionBuilder, inspectAuthEntry, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Account, Asset, Keypair, Operation, StrKey, TransactionBuilder, inspectAuthEntry, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
-  Desk, TESTNET, acceptOffer, canReceive, casesFor, decodeOffer, encodeOffer, keySigner, prepareAcceptance, readPayee, rolesOf, signOffer,
+  Desk, FreezeSwitch, TESTNET, acceptOffer, canReceive, casesFor, decodeOffer, encodeOffer, fingerprint, keySigner, ledgersToSearch, prepareAcceptance, readPayee, rolesOf, signOffer, toHex, tokensIssuedBy,
   type Case, type Deal, type Offer, type Terms,
 } from '../src/index.ts';
 
@@ -44,7 +44,7 @@ function deskWith(who: string) {
   vi.spyOn(desk.chain, 'entriesForAnyone').mockResolvedValue([entryFor(desk, who)]);
   return desk;
 }
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('signing an offer', () => {
   test('the signature lasts 7 days and is tied to the holder', async () => {
@@ -116,23 +116,57 @@ describe('sending something signed elsewhere', () => {
 describe('people in a case', () => {
   const deal = { terms } as Deal;
   test('one address can play several parts', () => {
-    expect(rolesOf(holder.address, [], record, null)).toEqual(['holder']);
-    expect(rolesOf(claimant.address, [TOKEN], record, deal)).toEqual(['company', 'claimant']);
-    expect(rolesOf(stranger.address, [], record, deal)).toEqual([]);
+    expect(rolesOf(holder.address, new Map(), record, null)).toEqual(['holder']);
+    expect(rolesOf(claimant.address, new Map([[TOKEN, claimant.address]]), record, deal)).toEqual(['company', 'claimant']);
+    expect(rolesOf(company.address, new Map([[TOKEN, stranger.address]]), record, deal)).toEqual(['issuer']);
+    expect(rolesOf(stranger.address, new Map(), record, deal)).toEqual([]);
   });
-  test('a case found twice is listed once, newest first', async () => {
-    vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, json: async () => ({ _embedded: { records: [{ asset_code: 'TESTUSD' }] } }) }));
+  /** Horizon answers with the tokens each account issued and the contracts it called. */
+  const horizon = (issued: Record<string, string[]>, called: Record<string, string[]> = {}) => vi.stubGlobal('fetch', async (url: string) => {
+    const operations = /accounts\/(G[A-Z0-9]+)\/operations/.exec(url)?.[1];
+    const records = operations
+      ? (called[operations] ?? []).map((c) => ({ type: 'invoke_host_function', parameters: [{ type: 'Address', value: nativeToScVal(c, { type: 'address' }).toXdr('base64') }] }))
+      : (issued[new URL(url).searchParams.get('asset_issuer')!] ?? []).map((asset_code) => ({ asset_code, paging_token: asset_code }));
+    return { ok: true, status: 200, json: async () => ({ _embedded: { records } }) };
+  });
+  const listing = (cases: Record<string, string[]>) => {
     const desk = new Desk(TESTNET);
-    const other = 'cd'.repeat(32);
-    vi.spyOn(desk, 'casesOf').mockImplementation(async (who) => (who === company.address ? [ID] : [other, ID]));
-    vi.spyOn(desk, 'case').mockImplementation(async (id) => ({ ...record, id, openedAt: id === ID ? 1 : 2 }));
+    vi.spyOn(desk, 'casesOf').mockImplementation(async (who) => cases[who] ?? []);
+    vi.spyOn(desk, 'case').mockImplementation(async (id) => ({ ...record, id, token: MADE, openedAt: id === ID ? 1 : 2 }));
     vi.spyOn(desk, 'deal').mockResolvedValue(null);
     vi.spyOn(desk, 'unanswered').mockResolvedValue(false);
     vi.spyOn(desk, 'tokenCode').mockResolvedValue('TESTUSD');
+    return desk;
+  };
+  const MADE = new Asset('TESTUSD', company.address).contractId(TESTNET.passphrase);
+  const SWITCH = StrKey.encodeContract(new Uint8Array(32).fill(9) as never);
+
+  test('a case found twice is listed once, newest first', async () => {
+    horizon({ [company.address]: ['TESTUSD'] });
+    const other = 'cd'.repeat(32);
+    const desk = listing({ [company.address]: [ID], [MADE]: [other, ID] });
+    vi.spyOn(desk, 'controllerOf').mockResolvedValue(company.address);
     const { cases, more } = await casesFor(desk, company.address);
     expect(cases.map((c) => c.record.id)).toEqual([other, ID]);
+    expect(cases[0]!.roles).toEqual(['company']);
     expect(more).toBe(false);
-    vi.unstubAllGlobals();
+  });
+  test('a company that moved its role to a new account still finds its cases', async () => {
+    horizon({ [company.address]: ['TESTUSD'] }, { [stranger.address]: [SWITCH, SWITCH] });
+    const desk = listing({ [MADE]: [ID] });
+    vi.spyOn(desk, 'controllerOf').mockResolvedValue(SWITCH);
+    vi.spyOn(desk.chain, 'codeOf').mockResolvedValue(TESTNET.switchCode);
+    vi.spyOn(FreezeSwitch.prototype, 'rules').mockResolvedValue({ token: MADE, company: stranger.address, longest: 1 });
+    expect((await casesFor(desk, stranger.address)).cases.map((c) => c.roles)).toEqual([['company']]);
+    expect((await casesFor(desk, company.address)).cases.map((c) => c.roles)).toEqual([['issuer']]);
+  });
+  test('reads every token of a company that issued hundreds', async () => {
+    const codes = Array.from({ length: 450 }, (_, i) => `T${i}`);
+    vi.stubGlobal('fetch', async (url: string) => {
+      const from = codes.indexOf(new URL(url).searchParams.get('cursor')!) + 1;
+      return { ok: true, status: 200, json: async () => ({ _embedded: { records: codes.slice(from, from + 200).map((asset_code) => ({ asset_code, paging_token: asset_code })) } }) };
+    });
+    expect(new Set(await tokensIssuedBy(TESTNET, company.address)).size).toBe(450);
   });
   test('knows who can be paid', async () => {
     const line = (authorized: boolean) => ({ asset_code: 'USDC', asset_issuer: company.address, is_authorized: authorized });
@@ -143,9 +177,43 @@ describe('people in a case', () => {
     account([]); expect(await ask()).toBe(false);
     account([], 404); expect(await ask()).toBe(false);
     account([], 500); await expect(ask()).rejects.toThrow(/error/);
-    vi.unstubAllGlobals();
   });
   test('refuses an exchange customer address, which would lose track of the money', () => {
     expect(() => readPayee('MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAAAACJUQ')).toThrow(/shared account/);
   });
+});
+
+describe('picking up where you left off', () => {
+  const opened = { hash: 'tx', value: ID };
+  const deskAt = (active: string | null, statement: string) => {
+    const desk = new Desk(TESTNET);
+    vi.spyOn(desk, 'activeCase').mockResolvedValue(active);
+    vi.spyOn(desk, 'case').mockResolvedValue({ ...record, statement: toHex(fingerprint(statement)) });
+    return { desk, open: vi.spyOn(desk, 'open').mockResolvedValue(opened) };
+  };
+  test('opens a case when there is none', async () => {
+    const { desk } = deskAt(null, '');
+    expect(await desk.openOrResume(holder, TOKEN, 'late')).toEqual({ id: ID, opened });
+  });
+  test('uses the open case when the statement is the same, as after a reload', async () => {
+    const { desk, open } = deskAt(ID, 'late');
+    expect(await desk.openOrResume(holder, TOKEN, 'late')).toEqual({ id: ID, opened: null });
+    expect(open).not.toHaveBeenCalled();
+  });
+  test('refuses to swap the statement of an open case', async () => {
+    await expect(deskAt(ID, 'late').desk.openOrResume(holder, TOKEN, 'broken')).rejects.toThrow(/different statement/);
+  });
+});
+
+describe('where to look for the transactions of a case', () => {
+  const kept = { oldest: 1_000, oldestAt: 500_000, latest: 121_000, latestAt: 1_100_000 };
+  test('covers the whole life of the case in pieces a server accepts', () => {
+    const ranges = ledgersToSearch({ openedAt: 1_000_000, closedAt: null }, kept);
+    expect(ranges[0]![0]).toBe(100_500);
+    expect(ranges.at(-1)![1]).toBe(121_001);
+    ranges.forEach(([from, to], i) => { expect(to - from).toBeLessThanOrEqual(10_000); if (i > 0) expect(from).toBe(ranges[i - 1]![1]); });
+  });
+  test('stops soon after a closed case', () => expect(ledgersToSearch({ openedAt: 1_000_000, closedAt: 1_000_100 }, kept)).toEqual([[100_500, 101_521]]));
+  test('starts at the oldest ledger still kept', () => expect(ledgersToSearch({ openedAt: 0, closedAt: null }, kept)[0]![0]).toBe(1_001));
+  test('has nowhere to look once everything is forgotten', () => expect(ledgersToSearch({ openedAt: 0, closedAt: 1 }, kept)).toEqual([]));
 });

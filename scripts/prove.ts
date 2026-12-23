@@ -78,6 +78,7 @@ async function run() {
   log({ step: 'Company accepts after changing 50 to 5,000', result: 'refused', tx: cheat.hash, call: 'desk.settle', reason: cheat.reason });
   const vault = await done('Company accepts the offer: 50 held, 79,950 free', 'desk.settle', acceptOffer(desk, r.company, decodeOffer(link)));
   await holds(r.holder, '79,950', 'Shop');
+  await refused('Someone releases the 50 early', /not passed/, () => desk.release(r.claimant, first));
   await done('Shop pays a supplier 1,000', 'payment', pay(chain, r.holder, r.supplier.address, r.asset, dollars('1000')));
 
   await done('Company freezes the supplier', 'token.set_authorized', setFrozen(chain, r.company, r.token, r.supplier.address, true));
@@ -86,7 +87,6 @@ async function run() {
   const otherVault = await done('Company accepts: 10 held in a separate vault', 'desk.settle', acceptOffer(desk, r.company, other));
   if (vault === otherVault) throw new Error('Two cases share a vault');
 
-  await refused('Someone releases the 50 early', /not passed/, () => desk.release(r.claimant, first));
   await done("Company freezes the shop's vault", 'token.set_authorized', setFrozen(chain, r.company, r.token, vault, true));
   await done("Decider rules on the supplier's case: 4 to the claimant, 6 back", 'desk.rule', desk.rule(r.decider, second, dollars('4'), 'Partly owed.'));
   await holds(r.claimant, '4', 'Claimant');
@@ -141,7 +141,8 @@ async function run() {
   await done('Company still issues its token, from the new account', 'switch.mint', timed.mint(manager, r.supplier.address, dollars('1')));
   await done('Company still freezes, with an end date', 'switch.freeze', timed.freeze(manager, r.holder.address, now() + DAY, 'A new report.'));
 
-  await finds('Company', r.company.address, [third, second, first]);
+  await finds('Company, from its new account', manager.address, [third, second, first]);
+  await finds('Company, from its locked issuing account', r.company.address, [third, second, first]);
   await finds('Claimant', r.claimant.address, [third, second, first]);
   await finds('Shop', r.holder.address, [first]);
 

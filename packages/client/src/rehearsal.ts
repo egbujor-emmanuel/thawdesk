@@ -35,7 +35,7 @@ export async function rehearse(chain: Chain, balance: bigint): Promise<Rehearsal
   const keys = { company: secret(), holder: secret(), supplier: secret(), claimant: secret(), decider: secret() };
   const people = peopleFrom(chain, keys);
   const { company, holder, supplier, claimant, decider, asset } = people;
-  await chain.rpc.fundAddress(company.address);
+  await chain.fund(company.address);
 
   const others = [holder, supplier, claimant, decider];
   const setup = await chain.classic(company, [

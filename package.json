@@ -12,9 +12,9 @@
   "scripts": {
     "start": "npm run dev -w @thawdesk/web",
     "build": "npm run build --workspaces",
-    "test": "vitest run --root packages/client",
+    "test": "vitest run --root packages/client && vitest run --root apps/web",
     "test:browser": "npm run build && playwright test",
-    "typecheck": "tsc -p packages/client && tsc -p packages/client/test && tsc -p scripts && tsc -p e2e",
+    "typecheck": "tsc -p packages/client && tsc -p packages/client/test && tsc -p scripts && tsc -p e2e && tsc -p apps/web --noEmit",
     "prove": "node --conditions=thawdesk-source scripts/prove.ts",
     "verify": "node --conditions=thawdesk-source scripts/verify.ts",
     "deploy": "node --conditions=thawdesk-source scripts/deploy.ts",

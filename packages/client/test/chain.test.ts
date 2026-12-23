@@ -54,3 +54,15 @@ test('tells a missing account apart from a network that does not answer', async 
   expect(silent.error?.message).toMatch(/did not answer/);
   expect((silent.error?.cause as Error).message).toBe('fetch failed');
 });
+
+test('keeps trying to create a test account, and notices one made without a reply', async () => {
+  const dropped = chainAnswering(() => nobody);
+  const fund = vi.spyOn(dropped.chain.rpc, 'fundAddress').mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValue({} as never);
+  expect((await settle(dropped.chain.fund(WHO.publicKey()))).error).toBeUndefined();
+  expect(fund).toHaveBeenCalledTimes(2);
+
+  const lostReply = chainAnswering(() => account('1', 100));
+  const once = vi.spyOn(lostReply.chain.rpc, 'fundAddress').mockRejectedValue(new Error('no reply'));
+  expect((await settle(lostReply.chain.fund(WHO.publicKey()))).error).toBeUndefined();
+  expect(once).toHaveBeenCalledTimes(1);
+});

@@ -1,40 +1,40 @@
 {
-  "ranAt": "2026-12-23T19:37:57.826Z",
+  "ranAt": "2026-12-23T20:41:53.362Z",
   "network": "testnet",
   "desk": "CBX4PHTENKYCANRB3EVF2PXDYKJSUYQUINVZVOPAA7J7JAQIL7G4PHQO",
   "passed": true,
-  "token": "CCYBB4AAZHPFAZ677KVUKLMDUI5YWPGY5LABMB6MI3H4MQ3L5TAYCRDG",
+  "token": "CDD5ZTGNSVJO62PGTCUTVUJH7CT67262ZVEEWDIQZJKSLMKPKZCZWPFI",
   "deskCode": "95f8295d9122ec6f92245b8f5d410328dac94eb1b65f3cdd0633c5c7ce5b0dfe",
   "switches": [
-    "CAQJDR7IKICY5T55FH35UXK6BWVZQWTOZLGEYTOI2CD3IUKBWXZ67MVF"
+    "CB5QGZKQKF5VQ4ODPIARP7FZHWO5PRA2NFOSLD2TINPPD2KR3YRRVHVB"
   ],
   "cases": [
     {
-      "id": "ec0385ac90bd308bb9c6b2d252ced679f3565cd02aa16f5d52dd3088283bed64",
+      "id": "04b20e6f335379a8ed7e1963759b46cfc060523a11bf9f1b0f7ca62ddbcaa13f",
       "inDispute": "50",
       "outcome": "Closed, Expired"
     },
     {
-      "id": "9442b57a0595ebdc7c32593f3bbfd628555799c9e9a7fb87e33624bf5866fb1f",
+      "id": "f2b8261e68db5dec378fbf2069b2565edbacac6b623a6f7d0a6da536ee5bc5e6",
       "inDispute": "10",
       "outcome": "Closed, Ruled"
     },
     {
-      "id": "660ad9c55695bbbc13bdb5a2e9649c38d2e68d694a75b394869c2a30d2f3ed22",
+      "id": "2bfce6d6ef9065d2dbf23af404350b1957086986b513d9abaf3c805311c42976",
       "inDispute": "6",
       "outcome": "Closed, Dropped"
     }
   ],
   "vaults": [
-    "CCNIWZF7XEL3MWXVW7TWNJ656A5ULMTIOQNNNHFZTKLZ7AASKTDSPWJP",
-    "CB6H6IUCKS2S6GWUQGDU4R4U4ETUKDHYRJJZ7VNXXQJOOH7VMKDD6QW5"
+    "CASNJUH2D6Y5BEQ6ZMEDF2AVDVACN3V3L7VTT6QRJZ6T6WGULNH4THXJ",
+    "CDVBP2BF7XMHTBBMYDE5V7OBERYQ25K6VXP2LE3LKLDTYYN6PBX2Z5E3"
   ],
   "explorer": "https://stellar.expert/explorer/testnet/tx/",
   "steps": [
     {
       "step": "Test company, shop and token created",
       "result": "done",
-      "tx": "6db553ded0ca176ad145d7151ba1e2309521e92e7dafdced78fc7434d785a4f8",
+      "tx": "a0b93b6cc979472e54edbff84a8fd6001dfc9174d95173affa7c7211f80ef9d5",
       "call": "set_options"
     },
     {
@@ -45,19 +45,19 @@
     {
       "step": "Company freezes the shop",
       "result": "done",
-      "tx": "026456af906c9bb5b2774ecb687130e430a6006cd397e0381bdd4baa0af73836",
+      "tx": "26623bb8620bec96bebaf477c9bddd161186656fc38ffeb054b8180c727549c0",
       "call": "token.set_authorized"
     },
     {
       "step": "Shop pays a supplier 1,000",
       "result": "refused",
       "reason": "The network refused the payment: this account is frozen.",
-      "tx": "f5d2f771f16ad93ded4b2424decbeb0e8f4728c16db9992a98349a7d9da514a6"
+      "tx": "9b5e55211a3275a5f7f2d5ae777a8a471d62f3f7215d2afb94891c996cd8d805"
     },
     {
       "step": "Shop opens a case",
       "result": "done",
-      "tx": "976193b7887c840d8d312bebcd86e28caac5d63e6334f9e2f81a6867bbbcaa4a",
+      "tx": "bc9ee940af9ffe67be59e3f76c816d4784175f2adb4bbc7f7c51e295a25db0cd",
       "call": "desk.open"
     },
     {
@@ -72,14 +72,14 @@
     {
       "step": "Company accepts after changing 50 to 5,000",
       "result": "refused",
-      "tx": "752e42ab2e0b3fc7eaf181d39b6e4268f54aaf0ad6fdc8ecfea9196b1dad4cd7",
+      "tx": "e3e4a5379c922b5ea31734f5211cb72ea7cff601f08235aa6726f1cd5be5e382",
       "call": "desk.settle",
       "reason": "A required signature is missing or covers different terms."
     },
     {
       "step": "Company accepts the offer: 50 held, 79,950 free",
       "result": "done",
-      "tx": "19d00a6425bd90da3ce711f8344efc62f269a739eb519e5f8ffd146cd5557bc8",
+      "tx": "9edda6dee84b07ee7669a299317c67807464ac13636475017e6547c45aa46b4d",
       "call": "desk.settle"
     },
     {
@@ -87,44 +87,44 @@
       "result": "checked"
     },
     {
-      "step": "Shop pays a supplier 1,000",
-      "result": "done",
-      "tx": "e237296b98ae883142b9ed8cd4c4708699f0609e04d6fe4542f2e653e6cd614e",
-      "call": "payment"
-    },
-    {
-      "step": "Company freezes the supplier",
-      "result": "done",
-      "tx": "72f2f4531cd7bf96581b6c1456b9552661b7188b4b97a708bfd62bd65ceb9c84",
-      "call": "token.set_authorized"
-    },
-    {
-      "step": "Supplier opens a case",
-      "result": "done",
-      "tx": "e80b739953a76eff8d5adc88e69c09438a8d80f8412150d878081c62147a0d2a",
-      "call": "desk.open"
-    },
-    {
-      "step": "Company accepts: 10 held in a separate vault",
-      "result": "done",
-      "tx": "46ea4500dd988531138b804980733975bb9a2e41fd6e30586436863a911943ab",
-      "call": "desk.settle"
-    },
-    {
       "step": "Someone releases the 50 early",
       "result": "refused",
       "reason": "The time limit has not passed yet."
     },
     {
+      "step": "Shop pays a supplier 1,000",
+      "result": "done",
+      "tx": "857182f7f1ae4adafc0f909943c9fc8d6c811ac8adb1d8f5240b3bb72d3b5bc6",
+      "call": "payment"
+    },
+    {
+      "step": "Company freezes the supplier",
+      "result": "done",
+      "tx": "35e5ff432641510d6d5f609952eb1b2bfda0d10510d040a27b276eae76625017",
+      "call": "token.set_authorized"
+    },
+    {
+      "step": "Supplier opens a case",
+      "result": "done",
+      "tx": "e8a0f68499129d5f2e541d3fbb6c7ffc4ea5d499c347fddcd2d641cfc7593999",
+      "call": "desk.open"
+    },
+    {
+      "step": "Company accepts: 10 held in a separate vault",
+      "result": "done",
+      "tx": "c7f8840ab3efc945163ac3c7f5e4cd96a51761e11bc82b9bba832b85958942d2",
+      "call": "desk.settle"
+    },
+    {
       "step": "Company freezes the shop's vault",
       "result": "done",
-      "tx": "ca389712cb9402187ac73b543224a36980b7c6ac2d8d6f457df76cdcf52dd8e4",
+      "tx": "88b912d980e3cc5f63cb06bfdb86ddde8de93f4423abf617759a1d60584cbd9c",
       "call": "token.set_authorized"
     },
     {
       "step": "Decider rules on the supplier's case: 4 to the claimant, 6 back",
       "result": "done",
-      "tx": "a355eb4aa446e097842c9cda00c183a71e69f02b7c5a6f0d97a3529c1a467e91",
+      "tx": "599cb42c7a88375b3dc3de179b03d8825efcc941cb66ac343be786f36c67fb18",
       "call": "desk.rule"
     },
     {
@@ -143,13 +143,13 @@
     {
       "step": "Company unfreezes the shop's vault",
       "result": "done",
-      "tx": "c27b79ee697b3af43ba8a5f5446c25c57aae858df27b570fb65408829038f525",
+      "tx": "da2dfd61a25b0e46d4683c555b13fe56b57143ece2bab21f074ee4cec4a0c7f7",
       "call": "token.set_authorized"
     },
     {
       "step": "Someone else sends the 50 back to the shop",
       "result": "done",
-      "tx": "74a579396935231481fb9a4baca03a229c8204acd4ae0d82a4556cb06688ed9e",
+      "tx": "4c0e526c71b5bc25d159574734cbf40c312d48309fa0a02c57261ff2944039be",
       "call": "desk.release"
     },
     {
@@ -164,13 +164,13 @@
     {
       "step": "Company creates a freeze switch with a 30-day limit",
       "result": "done",
-      "tx": "15ba455a1c1b2f66f883f63bd281a1383ecba05759e5e3cccb88fbd1c9f7c601",
+      "tx": "2866fce2d97c4a90d2360b8d7cef0cdbd167bbe2ad742ac045d593a2618f2dbc",
       "call": "create"
     },
     {
       "step": "Company hands its freeze button to the switch",
       "result": "done",
-      "tx": "b3b2e1de47f0973ceea3d38ac52e7bf05678471144ffb1a560c0557c01e89975",
+      "tx": "a6a64929f08097f1b1929971a50ede2925e1c7dcaa1e64ac7b43aa002f1a1da9",
       "call": "token.set_admin"
     },
     {
@@ -181,7 +181,7 @@
     {
       "step": "Company issues 1 more token through the switch",
       "result": "done",
-      "tx": "9c5ec44fc4296776603cad262683f41067daaa8796b540b62e7cf57ab5af0de3",
+      "tx": "7b59d4fe70e4941f6c979174b914e4a0b4778cc8b53ed07e7428ea90fa2e515e",
       "call": "switch.mint"
     },
     {
@@ -192,7 +192,7 @@
     {
       "step": "Company freezes the shop for one minute, with a reason",
       "result": "done",
-      "tx": "21cd5f46be0688002ea27fa334190fec73e6a3c7b981f8f953d20f10b3b17e33",
+      "tx": "7d4f380fe3288d5f7ac90d7cd5d1ef4c2c004456bb344a92f8f3dd427131e454",
       "call": "switch.freeze"
     },
     {
@@ -203,19 +203,19 @@
     {
       "step": "Company freezes the supplier for a day",
       "result": "done",
-      "tx": "a35b8e1c97fd753541a25e332f6e9f360c02d2bb80c1bab8fcd6c3acca28dff4",
+      "tx": "6605803e171519ee1035dc683a29e2aea8067bce04b232553dfee01743060768",
       "call": "switch.freeze"
     },
     {
       "step": "Supplier opens a case",
       "result": "done",
-      "tx": "967ff71894562ec22868a695c6469dd626ef2f07e6444e3ce437b65ce6922d03",
+      "tx": "133e19e100183b69049d5a1d2f5411dad001f7c52b1517433d251037b198f26b",
       "call": "desk.open"
     },
     {
       "step": "Company starts to require two signatures",
       "result": "done",
-      "tx": "7e1a271a65b61070473e175ac4791830615461e68e7cd3a57d7ada340639b939",
+      "tx": "aa9672e9be107fe0198ab01ddcf3a0645c290000a536087ad0e8f5a84edf946f",
       "call": "set_options"
     },
     {
@@ -226,13 +226,13 @@
     {
       "step": "Company accepts through the switch, signed by two people",
       "result": "done",
-      "tx": "9df1f7874b753e2ef920e5aefb6981d09546ec160805be51384d26b65c8eb67f",
+      "tx": "5039f0a9ce83d0db9611315c46d40755cc35e0444cb0ac57bdcf7137dfd39835",
       "call": "switch.accept"
     },
     {
       "step": "Company goes back to one signature",
       "result": "done",
-      "tx": "f0c6cd1f1373cbb84836cfdedbf97d638ac6b7a875c25b0f6e570e3254272247",
+      "tx": "5f5006495291195a9df315943851e0258f1efaf240ccb95da0834e612d235717",
       "call": "set_options"
     },
     {
@@ -242,7 +242,7 @@
     {
       "step": "Company gives the 6 back early",
       "result": "done",
-      "tx": "52f93b564591f46fa6ef764c9158ad23a4ebce58bfd87d6325829d4b0aafc5c8",
+      "tx": "b44096a1b4b347edd9a99246d9a0febd86d0f366b4fc8354cc974f46feb9a209",
       "call": "switch.drop_claim"
     },
     {
@@ -252,25 +252,25 @@
     {
       "step": "Someone else ends the forgotten freeze",
       "result": "done",
-      "tx": "125d2eab59744c8a3186031b3f4cad58d979ffba1e1dbee9974174c3399c91c3",
+      "tx": "60156f3b24595b85546760d0caf5be12cecde68c074498663007b1431a3fa5cd",
       "call": "switch.expire"
     },
     {
       "step": "Shop pays a supplier 1,000 again",
       "result": "done",
-      "tx": "eb41bd055c7c680789864b994abba0669bad62f0ae02481bc1375fc8bacc74fa",
+      "tx": "ba6e48006d152e08bd8a9ce8ba93ac61a719ed7e1bfb854a89ef60bf73f6da9b",
       "call": "payment"
     },
     {
       "step": "Company moves its role to a new account",
       "result": "done",
-      "tx": "feda50b02cf5ad76700323c14d31f99f87e53b2e9e7f72c176abd9ebb7f65690",
+      "tx": "1219d2586165b95dd3ea99736d1e54adede43bd1ba53e4070ae8a433a623f71a",
       "call": "switch.change_company"
     },
     {
       "step": "Company locks its issuing account",
       "result": "done",
-      "tx": "6a09858e50e8e00ee00d8af00473f2c6e9f5a11cc96c83b1e0da6717660ab039",
+      "tx": "eb9fbf827ad9e6530898249161893046dd5135a6446c37265a931ba4909b51a6",
       "call": "set_options"
     },
     {
@@ -281,17 +281,21 @@
     {
       "step": "Company still issues its token, from the new account",
       "result": "done",
-      "tx": "7c0f8a5610be28c2cf9d692e4e6c3dbf0779c23abbbb6813eac142f4962891b6",
+      "tx": "4abab6305f2348aec7597c61514a361be5536ebaff6dd38e232c549b7a537520",
       "call": "switch.mint"
     },
     {
       "step": "Company still freezes, with an end date",
       "result": "done",
-      "tx": "b4788b494dac6d27c226b9508906a63937bad43e3c1c1e4268bc159cf9fbc53b",
+      "tx": "d245be6271a36583e7cdb95771b96dc476e77043780b65b656f47b3368614867",
       "call": "switch.freeze"
     },
     {
-      "step": "Company finds all 3 cases without a link",
+      "step": "Company, from its new account finds all 3 cases without a link",
+      "result": "checked"
+    },
+    {
+      "step": "Company, from its locked issuing account finds all 3 cases without a link",
       "result": "checked"
     },
     {

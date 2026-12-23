@@ -1,0 +1,52 @@
+ok     the proof run finished
+ok     it used the desk this package uses
+ok     desk code is 95f8295d9122…
+ok     switch CB5QGZ… runs the known switch code
+ok     Test company, shop and token created (done, set_options)
+ok     Company freezes the shop (done, token.set_authorized)
+ok     Shop pays a supplier 1,000 (refused, payment)
+ok     Shop opens a case (done, desk.open)
+ok     Company accepts after changing 50 to 5,000 (refused, desk.settle)
+ok     Company accepts the offer: 50 held, 79,950 free (done, desk.settle)
+ok     Shop pays a supplier 1,000 (done, payment)
+ok     Company freezes the supplier (done, token.set_authorized)
+ok     Supplier opens a case (done, desk.open)
+ok     Company accepts: 10 held in a separate vault (done, desk.settle)
+ok     Company freezes the shop's vault (done, token.set_authorized)
+ok     Decider rules on the supplier's case: 4 to the claimant, 6 back (done, desk.rule)
+ok     Company unfreezes the shop's vault (done, token.set_authorized)
+ok     Someone else sends the 50 back to the shop (done, desk.release)
+ok     Company creates a freeze switch with a 30-day limit (done, create)
+ok     Company hands its freeze button to the switch (done, token.set_admin)
+ok     Company issues 1 more token through the switch (done, switch.mint)
+ok     Company freezes the shop for one minute, with a reason (done, switch.freeze)
+ok     Company freezes the supplier for a day (done, switch.freeze)
+ok     Supplier opens a case (done, desk.open)
+ok     Company starts to require two signatures (done, set_options)
+ok     Company accepts through the switch, signed by two people (done, switch.accept)
+ok     Company goes back to one signature (done, set_options)
+ok     Company gives the 6 back early (done, switch.drop_claim)
+ok     Someone else ends the forgotten freeze (done, switch.expire)
+ok     Shop pays a supplier 1,000 again (done, payment)
+ok     Company moves its role to a new account (done, switch.change_company)
+ok     Company locks its issuing account (done, set_options)
+ok     Company still issues its token, from the new account (done, switch.mint)
+ok     Company still freezes, with an end date (done, switch.freeze)
+ok     case 04b20e6f… held 50 and is Closed, Expired
+ok     case f2b8261e… held 10 and is Closed, Ruled
+ok     case 2bfce6d6… held 6 and is Closed, Dropped
+note   10 refusals were stopped before they reached the ledger, so there is no trace to check. Run `npm run prove` to see them again.
+ok     claim: Only the disputed amount is held, and the rest is free in the same transaction (shown on the test network and in contract tests)
+ok     claim: A case needs a real freeze (shown on the test network and in contract tests)
+ok     claim: The company cannot change the holder's terms (shown on the test network and in contract tests)
+ok     claim: Freezing one vault does not affect another case (shown on the test network and in contract tests)
+ok     claim: After the time limit, anyone can send the money back, once (shown on the test network and in contract tests)
+ok     claim: An ignored appeal frees the money after 7 days (shown in contract tests only)
+ok     claim: Behind the switch, a freeze must end, and then anyone can lift it (shown on the test network and in contract tests)
+ok     claim: The company accepts with one signature, with or without the switch (shown on the test network and in contract tests)
+ok     claim: A company that needs several signatures can accept (shown on the test network and in contract tests)
+ok     claim: Seven days of silence stays on the record, even if the company then accepts or lifts the freeze (shown in contract tests only)
+ok     claim: Everyone named in a case can find it on the network (shown on the test network and in contract tests)
+ok     claim: The company can still issue its token behind the switch (shown on the test network and in contract tests)
+ok     claim: A company can lock its issuing account, lose Stellar's built-in freeze, and still issue and freeze through the switch (shown on the test network and in contract tests)
+Everything checked.

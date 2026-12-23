@@ -4,7 +4,7 @@ The source of truth. Read the relevant section before changing anything.
 
 ## 1. Problem
 
-A token company can freeze a holder's whole balance with one switch. In March 2026, on other networks, sixteen business wallets holding USDC were reported frozen over a sealed civil case ([CryptoSlate](https://cryptoslate.com/circle-usdc-freeze-power-scrutiny-wallets-stolen-funds/)). The report rests on one investigator's account. If one $50 payment is in dispute, the other $79,950 is locked too. The holder gets no required reason, no time limit and no way to ask.
+A token company can freeze a holder's whole balance with one switch. In March 2026, on other networks, sixteen business wallets holding USDC were reported frozen over a sealed civil case ([CryptoSlate](https://cryptoslate.com/circle-usdc-freeze-power-scrutiny-wallets-stolen-funds/)). The report rests on one investigator's account. In May 2026 a federal court ordered Circle to block one Ethereum contract over one person's deposit, which locked 12,606,386 USDC, most of it from that deposit and the rest from other users ([The Block](https://www.theblock.co/news/markets/2026-05-30-court-ordered-circle-freeze-traps-12-6-million-in-zama-cusdc-contract-amid-overnight-finance-suit-403091)). If one $50 payment is in dispute, the other $79,950 is locked too. The holder gets no required reason, no time limit and no way to ask.
 
 On Stellar, 3,743 of 447,260 tokens had at least one frozen balance on 23 December 2026, including Circle's USDC (979,527 in one account) and EURC (10,468 in one account). 104,866 tokens let their company freeze. Many are small or copy a known name (`evidence/mainnet-summary.json`).
 
@@ -39,9 +39,9 @@ The company has a problem as well. In *Kaplan v. Circle* (N.Y. County, 2 Nov 202
 | R6 | No hold is agreed for longer than 180 days, and none can be extended past the agreed maximum |
 | R7 | After the limit, anyone can send the money back, whatever is then in the vault. If the company has frozen the vault or the holder again, this waits until that ends |
 | R8 | An unanswered appeal frees the money, and a late reply cannot undo that |
-| R9 | Silence and repeat freezes stay on the record. Accepting, lifting or withdrawing late does not erase the silence |
+| R9 | Seven days with nothing on record counts as silence. A freeze lifted but not recorded in time counts too, because the contract cannot see it, so pages say "on record". Silence and repeat freezes stay on the record. Accepting, lifting or withdrawing late does not erase the silence |
 | R10 | An offer can be accepted only while the holder is still frozen |
-| R11 | Everyone named in a case can list it from the contract. A company lists the cases of its token |
+| R11 | Everyone named in a case can list it from the contract. A company lists the cases of its token, also after it moves its role to another account |
 | R12 | A closed case keeps the split a decider made and the day it ended |
 
 ### The timed freeze switch (optional, the company chooses it)
@@ -62,6 +62,10 @@ A company can hand its freeze button to `contracts/switch`. This is a one-way st
 ## 5. What it cannot do
 
 It cannot make a company sign. It cannot stop a company freezing the holder again; it records it. A court order can still override everything here. A company that adopts the switch still has Stellar's built-in freeze power on its issuing account, until it locks that account.
+
+It does not ask the claimant or the decider to sign before the deal. The holder is told to ask the decider first. A decider who never acts can only cause a refund to the holder on the agreed date.
+
+It does not fit every freeze. When a whole account must stay blocked, as with sanctions, the company should not sign.
 
 It does not guarantee the claimant anything. The company can give the held money back at any time, just as it could have lifted the freeze. The hold lasts only as long as the company stands behind the claim.
 

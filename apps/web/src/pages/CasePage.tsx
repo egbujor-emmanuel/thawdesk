@@ -1,22 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Desk, TESTNET, companyOf, formatAmount, share, type Case, type Company, type Deal, type Outcome, type Receipt, type Signer, type TimedFreeze } from '@thawdesk/client';
+import { Desk, TESTNET, companyOf, formatAmount, historyOf, type CaseEvent, type Receipt, type Signer } from '@thawdesk/client';
 import { IceBlock } from '../ice/IceBlock.tsx';
-import type { BlockState } from '../ice/scene.ts';
 import { AccountLink, Failed, Problem, TxLink, When, useNow } from '../ui/parts.tsx';
 import { useTitle } from '../ui/router.tsx';
 import { messageOf, useTask } from '../ui/useTask.ts';
 import { CaseActions } from './CaseActions.tsx';
-
-export interface FullCase {
-  readonly record: Case;
-  readonly deal: Deal | null;
-  readonly code: string;
-  readonly company: Company;
-  /** Set if this freeze has an end date. */
-  readonly timed: TimedFreeze | null;
-  readonly unanswered: boolean;
-  readonly frozenNow: boolean;
-}
+import { EVENTS, answered, blockOf, headline, type FullCase } from './words.ts';
 
 const desk = new Desk(TESTNET);
 
@@ -29,39 +18,26 @@ async function load(id: string): Promise<FullCase> {
   return { record, deal, code, company, timed: last?.active ? last : null, unanswered, frozenNow };
 }
 
-const ENDINGS: Record<Exclude<Outcome, 'Pending' | 'Ruled'>, string> = {
-  Withdrawn: 'The holder withdrew this case.',
-  Lifted: 'The company unfroze the account without a deal.',
-  Expired: 'The time ran out, so the held money went back to the holder.',
-  Dropped: 'The company gave the held money back early.',
-};
-
-function headline({ record, deal, code, unanswered }: FullCase): string {
-  if (record.outcome === 'Ruled' && record.status === 'Closed') return `The decider gave ${formatAmount(deal!.awarded)} ${code} to the claimant and sent the other ${formatAmount(deal!.terms.amount - deal!.awarded)} back.`;
-  if (record.status === 'Held' && record.outcome === 'Ruled') return `The decider ruled. ${formatAmount(deal!.held)} ${code} still has to be sent back to the holder.`;
-  if (record.status === 'Held') return `${formatAmount(deal!.held)} ${code} is held. ${deal!.terms.amount < record.frozenBalance ? 'The rest was freed.' : 'All of it was in dispute.'}`;
-  if (record.status === 'Closed') return record.outcome === 'Pending' || record.outcome === 'Ruled' ? 'This case is closed.' : ENDINGS[record.outcome];
-  if (unanswered) return 'The company did not answer within 7 days.';
-  return record.answeredAt ? 'The company answered, but has not accepted a deal.' : 'Waiting for the company to answer.';
-}
-
-function blockOf({ record, deal, code, frozenNow }: FullCase): BlockState {
-  const money = (n: bigint) => `${formatAmount(n)} ${code}`;
-  const disputedShare = deal ? share(deal.terms.amount, record.frozenBalance) : 0;
-  if (record.status === 'Open') return { amount: money(record.frozenBalance), disputedShare, ice: frozenNow ? 'all' : 'none' };
-  if (record.status === 'Held') return { amount: money(record.frozenBalance - deal!.terms.amount), disputedShare, ice: 'disputed' };
-  return { amount: money(record.frozenBalance - (deal?.awarded ?? 0n)), disputedShare, ice: 'none' };
-}
-
 export function CasePage({ id }: { id: string }) {
   useTitle('Case');
   const [full, setFull] = useState<FullCase | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** Null while it is being read. */
+  const [history, setHistory] = useState<readonly CaseEvent[] | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
   const { busy, error, run } = useTask();
   const now = useNow(full?.record.status === 'Held' || Boolean(full?.timed));
 
-  const refresh = useCallback(() => load(id).then(setFull, (e: unknown) => setFailed(messageOf(e))), [id]);
+  const refresh = useCallback(async () => {
+    try {
+      const next = await load(id);
+      setFull(next);
+      // The page is complete without this list, so failing to read it only leaves it out.
+      historyOf(desk, next.record).then(setHistory, () => setHistory([]));
+    } catch (e) {
+      setFailed(messageOf(e));
+    }
+  }, [id]);
   useEffect(() => { refresh(); }, [refresh]);
 
   if (failed) return <Failed title="This case cannot be shown">{failed}</Failed>;
@@ -80,12 +56,12 @@ export function CasePage({ id }: { id: string }) {
       <IceBlock state={blockOf(full)} description={headline(full)} />
       <h1 aria-live="polite">{headline(full)}</h1>
       <dl>
-        <div><dt>Balance when frozen</dt><dd>{formatAmount(record.frozenBalance)} {full.code}</dd></div>
+        <div><dt>Balance when the case opened</dt><dd>{formatAmount(record.frozenBalance)} {full.code}</dd></div>
         <div><dt>Account holder</dt><dd><AccountLink address={record.holder} />, {full.frozenNow ? 'frozen now' : 'not frozen now'}</dd></div>
         <div><dt>Token company</dt><dd><AccountLink address={company.address} />{company.freezeSwitch && ', using freezes that must end'}</dd></div>
         {full.timed && <div><dt>This freeze ends</dt><dd><When at={full.timed.until} />, and then anyone can lift it</dd></div>}
         <div><dt>Opened</dt><dd><When at={record.openedAt} /></dd></div>
-        <div><dt>Company answered</dt><dd>{record.answeredAt ? <When at={record.answeredAt} /> : deal ? 'By accepting the offer' : record.outcome === 'Lifted' ? 'By unfreezing the account' : record.status === 'Open' ? 'Not yet' : 'Never'}{full.unanswered && record.status !== 'Open' && ', after more than 7 days of silence'}</dd></div>
+        <div><dt>Company answered</dt><dd>{answered(full) ?? <><When at={record.answeredAt!} />{full.unanswered && ', after more than 7 days of silence'}</>}</dd></div>
         {deal && (
           <>
             <div><dt>In dispute</dt><dd>{formatAmount(deal.terms.amount)} {full.code}</dd></div>
@@ -101,6 +77,13 @@ export function CasePage({ id }: { id: string }) {
         {deal && record.outcome === 'Ruled' && <div><dt>The decider's split</dt><dd>{formatAmount(deal.awarded)} {full.code} to the claimant, {formatAmount(deal.terms.amount - deal.awarded)} back to the holder</dd></div>}
         {record.closedAt && <div><dt>Closed</dt><dd><When at={record.closedAt} /></dd></div>}
       </dl>
+      <section className="proof">
+        <h2>Check it yourself</h2>
+        {history === null && <p>Reading the transactions</p>}
+        {history && history.length > 0 && <ol className="log">{history.map(({ name, tx, at }) => <li key={name + tx}><TxLink hash={tx}>{EVENTS[name]}</TxLink> <When at={at} /></li>)}</ol>}
+        <p>Stellar's servers list these for about a week. After that, <AccountLink address={deal?.vault ?? desk.contract}>{deal ? 'the page of the contract that held the money' : 'the desk contract\'s page'}</AccountLink> still has them.</p>
+        <p>The holder's statement has this fingerprint (SHA-256), so nobody can swap it for another later: <code>{record.statement}</code></p>
+      </section>
       {receipt && <p role="status">Done. <TxLink hash={receipt}>See the transaction</TxLink>.</p>}
       {record.status !== 'Closed' && <CaseActions desk={desk} full={full} now={now} busy={busy !== null} act={act} connect={connect} />}
       <Problem>{error}</Problem>

@@ -1,0 +1,23 @@
+:root { --frost:#e3edf1; --glacier:#a9cbd8; --water:#0e3440; --slate:#47636d; --gold:#f2a516; --red:#c2341d; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1600px; height: 900px; overflow: hidden; background: var(--frost); color: var(--water); font: 500 34px/1.35 'Familjen Grotesk Variable', sans-serif; -webkit-font-smoothing: antialiased; }
+#stage, .full { position: absolute; inset: 0; }
+.abs { position: absolute; }
+.block { position: absolute; left: 100px; width: 1400px; height: 330px; top: 250px; overflow: hidden; }
+.block canvas { display: block; width: 100%; height: 100%; }
+.big { font-size: 58px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.15; }
+.small { font-size: 26px; color: var(--slate); }
+.red { color: #a32a16; }
+.pay { position: absolute; width: 360px; height: 96px; border-radius: 6px; background: var(--gold); display: grid; place-items: center; font-weight: 600; font-size: 36px; }
+.pay b { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 3px var(--red); color: #a32a16; font-weight: 600; opacity: 0; }
+.rail { position: absolute; left: 250px; top: 400px; width: 1100px; height: 110px; border-radius: 55px; background: var(--glacier); }
+.knob { position: absolute; left: 10px; top: 10px; width: 90px; height: 90px; border-radius: 50%; background: var(--water); }
+.stop { position: absolute; top: 540px; width: 420px; text-align: center; font-weight: 600; font-size: 40px; line-height: 1.2; }
+.who { position: absolute; top: 380px; width: 300px; text-align: center; }
+.who svg { width: 150px; height: 150px; display: block; margin: 0 auto 22px; }
+.who strong { display: block; font-size: 38px; font-weight: 600; }
+.who span { font-size: 26px; color: var(--slate); }
+.brand { display: flex; align-items: center; gap: 34px; font-weight: 600; font-size: 118px; letter-spacing: -0.02em; }
+.brand img { width: 120px; }
+.term { position: absolute; inset: 70px 100px; background: var(--water); color: #dcebf0; border-radius: 10px; padding: 46px 54px; font: 500 25px/1.62 Consolas, 'Cascadia Mono', monospace; overflow: hidden; white-space: pre; }
+.term i { font-style: normal; color: #8fd0a6; } .term em { font-style: normal; color: var(--gold); }

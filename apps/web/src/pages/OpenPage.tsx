@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Asset } from '@stellar/stellar-sdk';
 import {
-  ANSWER_WINDOW_DAYS, DAY, Desk, DeskError, LONGEST_HOLD_DAYS, TESTNET, encodeOffer, fingerprint, formatAmount, canReceive, lookUp, parseAmount, readPayee, share, signOffer, toHex,
+  ANSWER_WINDOW_DAYS, DAY, Desk, DeskError, LONGEST_HOLD_DAYS, TESTNET, encodeOffer, formatAmount, canReceive, lookUp, parseAmount, readPayee, share, signOffer,
   type Holding, type Offer, type Signer,
 } from '@thawdesk/client';
 import { IceBlock } from '../ice/IceBlock.tsx';
@@ -19,17 +19,6 @@ function wholeDays(form: FormData, name: string): number {
   const days = Number(form.get(name));
   if (!Number.isInteger(days) || days < 1 || days > LONGEST_HOLD_DAYS) throw new DeskError(`Use between 1 and ${LONGEST_HOLD_DAYS} days.`);
   return days;
-}
-
-/** Opens a case, or picks up one opened earlier with the same statement. */
-async function caseFor(wallet: Signer, token: string, statement: string): Promise<string> {
-  const active = await desk.activeCase(token, wallet.address);
-  if (!active) return (await desk.open(wallet, token, statement)).value;
-  const { statement: recorded } = await desk.case(active);
-  if (recorded !== toHex(fingerprint(statement))) {
-    throw new DeskError('You already have an open case for this balance, with a different statement. Type that statement exactly, or withdraw the case first.');
-  }
-  return active;
 }
 
 export function OpenPage() {
@@ -64,7 +53,7 @@ export function OpenPage() {
         throw new DeskError(`The person claiming it cannot receive ${holding!.code} yet, so a ruling could not pay them. Ask them to add ${holding!.code} to their wallet first.`);
       }
       const token = new Asset(holding!.code, holding!.issuer).contractId(TESTNET.passphrase);
-      const id = await caseFor(frozen!.wallet, token, statement);
+      const { id } = await desk.openOrResume(frozen!.wallet, token, statement);
       const now = Math.floor(Date.now() / 1000);
       // An hour's margin keeps the longest hold inside the contract's own limit.
       const latest = now + most * DAY - DAY / 24;
@@ -98,7 +87,7 @@ export function OpenPage() {
         <label>Amount in dispute<input name="amount" inputMode="decimal" required /></label>
         <label>What happened<textarea name="statement" rows={3} maxLength={500} required /><small>The company reads this in your link. Only its fingerprint goes on the public record.</small></label>
         <label>Address of the person claiming it<input name="claimant" spellCheck={false} required /></label>
-        <label>Address of a neutral decider<input name="decider" spellCheck={false} required /><small>Someone both of you accept. They can split only the held amount, never more.</small></label>
+        <label>Address of a neutral decider<input name="decider" spellCheck={false} required /><small>Someone both of you accept. Ask them first. They can split only the held amount, and if they never act, it goes back to you on the date below.</small></label>
         <div className="pair">
           <label>Hold for, in days<input name="days" type="number" min={1} max={LONGEST_HOLD_DAYS} defaultValue={30} required /></label>
           <label>Never longer than, in days<input name="most" type="number" min={1} max={LONGEST_HOLD_DAYS} defaultValue={60} required /></label>
