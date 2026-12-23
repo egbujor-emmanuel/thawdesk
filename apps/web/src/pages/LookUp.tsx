@@ -1,0 +1,132 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { MAINNET, TESTNET, assetTotals, formatAmount, lookUp, type AccountReport, type AssetTotals, type Holding, type Network } from '@thawdesk/client';
+import { IceBlock } from '../ice/IceBlock.tsx';
+import type { BlockState } from '../ice/scene.ts';
+import { AccountLink, Problem } from '../ui/parts.tsx';
+import { Link, useTitle } from '../ui/router.tsx';
+import { useTask } from '../ui/useTask.ts';
+
+const USDC_ISSUER = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+
+/** The block has room for cents. The exact figure is in the text below it. */
+const toCents = (units: bigint) => formatAmount(units - (units % 100_000n));
+
+interface Found { readonly network: Network; readonly report: AccountReport }
+
+function holdingSentence(h: Holding): string {
+  const who = h.domain ?? 'the company behind it';
+  if (h.state === 'frozen') return `Frozen by ${who}. None of it can be sent.`;
+  if (h.canBeFrozen && h.canBeTakenBack) return `Free now. ${who} can freeze it or take it back.`;
+  if (h.canBeFrozen) return `Free now. ${who} can freeze all of it, but cannot take it back.`;
+  return 'Free, and nobody can freeze it.';
+}
+
+function blockFor(found: Found | null, picked: Holding | null, totals: AssetTotals | null): { state: BlockState; words: string } {
+  if (picked) {
+    const amount = `${formatAmount(picked.balance)} ${picked.code}`;
+    return { state: { amount, disputedShare: 0, ice: picked.state === 'frozen' ? 'all' : 'none' }, words: `${amount}. ${holdingSentence(picked)}` };
+  }
+  if (found) {
+    const amount = `${formatAmount(found.report.lumens)} XLM`;
+    return { state: { amount, disputedShare: 0, ice: 'none' }, words: `${amount}. XLM has no company behind it, so nobody can freeze it.` };
+  }
+  if (totals) {
+    const amount = `${toCents(totals.restrictedBalance)} USDC`;
+    return { state: { amount, disputedShare: 0, ice: totals.restrictedAccounts > 0 ? 'all' : 'none' }, words: `${formatAmount(totals.restrictedBalance)} USDC is restricted on Stellar right now.` };
+  }
+  return { state: { amount: '', disputedShare: 0, ice: 'all' }, words: 'Reading the live network.' };
+}
+
+export function LookUp() {
+  useTitle('Who can freeze your money?');
+  const [totals, setTotals] = useState<AssetTotals | null>(null);
+  const [totalsFailed, setTotalsFailed] = useState(false);
+  const [text, setText] = useState('');
+  const [network, setNetwork] = useState<Network>(MAINNET);
+  const [found, setFound] = useState<Found | null>(null);
+  const [picked, setPicked] = useState<Holding | null>(null);
+  const { busy, error, run } = useTask();
+
+  useEffect(() => {
+    assetTotals(MAINNET, 'USDC', USDC_ISSUER).then(setTotals, () => setTotalsFailed(true));
+  }, []);
+
+  const search = (e: FormEvent) => {
+    e.preventDefault();
+    run('look', async () => {
+      const report = await lookUp(network, text);
+      setFound({ network, report });
+      setPicked(report.holdings[0] ?? null);
+    });
+  };
+  const { state, words } = useMemo(() => blockFor(found, picked, totals), [found, picked, totals]);
+
+  return (
+    <main>
+      <IceBlock state={state} description={words} />
+      <div className="split">
+        <div>
+          <div aria-live="polite" className="words">
+            {found ? <h1>{words}</h1> : <Intro totals={totals} failed={totalsFailed} />}
+          </div>
+          <form onSubmit={search} className="lookup">
+            <label htmlFor="address">See who can freeze your money</label>
+            <div className="field">
+              <input id="address" value={text} onChange={(e) => setText(e.target.value)} placeholder="Stellar address, starting with G" autoComplete="off" spellCheck={false} aria-describedby="address-help" required />
+              <button disabled={busy !== null}>{busy ? 'Looking up' : 'Look up'}</button>
+            </div>
+            <div className="under" id="address-help">
+              <span>Only the public address. Nothing to connect or sign.</span>
+              <label className="check"><input type="checkbox" checked={network === TESTNET} onChange={(e) => setNetwork(e.target.checked ? TESTNET : MAINNET)} />Use the test network</label>
+            </div>
+            <Problem>{error}</Problem>
+          </form>
+        </div>
+        <section>
+          <h2>Watch a freeze come undone</h2>
+          <p>Freeze a test shop, dispute any amount you like, and see the rest go free. It runs on Stellar's public test network and takes about two minutes. No wallet needed.</p>
+          <Link to="/try" className="button">Try it with test money</Link>
+        </section>
+      </div>
+      {found && <Holdings found={found} picked={picked} onPick={setPicked} />}
+    </main>
+  );
+}
+
+function Intro({ totals, failed }: { totals: AssetTotals | null; failed: boolean }) {
+  return (
+    <>
+      <h1>Free a frozen balance, except the part in dispute</h1>
+      <p>A token company can only freeze everything you hold, even when one small payment is in question. With Thawdesk, you both sign once, only the disputed amount is held, and the rest is yours to spend.</p>
+      {totals && (
+        <p className="note">The block shows live data: {formatAmount(totals.restrictedBalance)} USDC is restricted on Stellar right now, in {totals.restrictedAccounts.toLocaleString('en-US')} of {totals.accounts.toLocaleString('en-US')} accounts that can hold it. Stellar keeps no record of the reason.</p>
+      )}
+      {failed && <p>The live total could not be read just now. Looking up an address may still work.</p>}
+    </>
+  );
+}
+
+function Holdings({ found, picked, onPick }: { found: Found; picked: Holding | null; onPick: (h: Holding) => void }) {
+  const { report, network } = found;
+  if (report.holdings.length === 0) return <p>This account holds only XLM.</p>;
+  const canFreeze = report.holdings.filter((h) => h.canBeFrozen).length;
+  return (
+    <section>
+      <h2>{canFreeze} of {report.holdings.length} {report.holdings.length === 1 ? 'token' : 'tokens'} here can be frozen</h2>
+      <ul className="rows">
+        {report.holdings.map((h) => (
+          <li key={`${h.code}${h.issuer}`}>
+            <button type="button" className="row" aria-pressed={h === picked} onClick={() => onPick(h)}>
+              <strong>{formatAmount(h.balance)} {h.code}</strong>
+              <span>{holdingSentence(h)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {picked && <p className="note">Token company: <AccountLink address={picked.issuer} network={network === MAINNET ? 'public' : 'testnet'}>{picked.domain ?? undefined}</AccountLink></p>}
+      {picked?.state === 'frozen' && (network === TESTNET
+        ? <Link to={`/open?code=${picked.code}&company=${picked.issuer}`} className="button">Open a case</Link>
+        : <p>Thawdesk runs on the test network only for now, so a case cannot be opened for this balance yet.</p>)}
+    </section>
+  );
+}
