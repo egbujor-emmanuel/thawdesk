@@ -135,7 +135,7 @@ const link = encodeOffer(await signOffer(desk, holder, caseId, statement, {
 await acceptOffer(desk, company, decodeOffer(link));
 ```
 
-`holder` and `company` are signers. `keySigner` makes one from a key, and [wallet.ts](apps/web/src/ui/wallet.ts) makes one from Varial, the wallet formerly called Freighter. A company that needs several signatures uses `prepareAcceptance` to get a transaction its people can sign one after another.
+`holder` and `company` are signers. `keySigner` makes one from a key, and [wallet.ts](apps/web/src/ui/wallet.ts) makes one from Varial, the wallet formerly called Freighter. On 23 December 2026 the released Varial 5.54.0 signed both sides of [this test case](https://thawdesk.vercel.app/case/9f7e231a3575ac2b6d0e19c137ad353eaff1f4986eac0a803feb1fbb00f2022c). A company that needs several signatures uses `prepareAcceptance` to get a transaction its people can sign one after another.
 
 | Folder | Contents |
 |---|---|

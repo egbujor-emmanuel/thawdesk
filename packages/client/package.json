@@ -4,6 +4,8 @@
   "description": "Free a frozen Stellar balance except the part in dispute: look up freezes, sign offers, accept them, follow cases.",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://thawdesk.vercel.app",
+  "repository": { "type": "git", "url": "git+https://github.com/egbujor-emmanuel/thawdesk.git", "directory": "packages/client" },
   "keywords": ["stellar", "soroban", "freeze", "dispute", "compliance"],
   "engines": { "node": ">=22.18" },
   "sideEffects": false,

@@ -29,6 +29,19 @@
     if (run) run(performance.now());
   };
 
+  // Timers set while time is stopped wait for the film's clock, so a message
+  // meant to show for two seconds shows for two seconds.
+  const realTimer = window.setTimeout.bind(window);
+  const realClear = window.clearTimeout.bind(window);
+  const timers = new Map();
+  window.setTimeout = (run, wait = 0, ...rest) => {
+    if (!stopped || typeof run !== 'function') return realTimer(run, wait, ...rest);
+    const id = -(nextId++);
+    timers.set(id, { due: time + wait, run: () => run(...rest) });
+    return id;
+  };
+  window.clearTimeout = (id) => { if (!timers.delete(id)) realClear(id); };
+
   let pointer;
   const draw = ({ x, y, press }) => {
     if (!pointer?.isConnected) {
@@ -57,6 +70,8 @@
       stopped = false;
       for (const a of moved) if (a.playState === 'paused') a.play();
       moved.clear();
+      for (const { due, run } of timers.values()) realTimer(run, Math.max(0, due - time));
+      timers.clear();
       for (const id of [...waiting.keys()]) realFrame(() => fire(id));
     },
     step(ms, cursor) {
@@ -69,6 +84,7 @@
         const at = Number(a.currentTime ?? 0) + ms;
         if (at >= end) { moved.delete(a); a.finish(); } else a.currentTime = at;
       }
+      for (const [id, { due, run }] of [...timers]) if (due <= time) { timers.delete(id); run(); }
       const now = waiting;
       waiting = new Map();
       for (const run of now.values()) run(time);

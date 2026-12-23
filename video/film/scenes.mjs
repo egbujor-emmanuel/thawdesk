@@ -5,8 +5,8 @@ import { openBrowser, record } from './recorder.mjs';
 const SITE = process.env.SITE ?? 'https://thawdesk.vercel.app';
 const FILM = 'http://localhost:5400';
 const NAME = 'thawdesk.vercel.app';
-/** Circle's own published USDC distribution account, on the live network. */
-const REAL_ADDRESS = 'GDEWOLMOPAVRTGNJVWOE6U6LHZVAWIJZVWM6PDLCFTUTJJEKSU32TO5W';
+/** An exchange's account, listed under its name in Stellar's public directory. */
+const REAL_ADDRESS = 'GAQZU7Y7GB3E4XOA3ZXEZDOTIEIWQRYOAIVJ6STY2YTUQAGZL3GYJCXG';
 const cast = JSON.parse(readFileSync(`${import.meta.dirname}/cast.json`, 'utf8'));
 const people = (...cases) => ({ 'thawdesk:test-people': JSON.stringify(cases.map((c) => c.keys)) });
 
@@ -45,7 +45,7 @@ const scenes = {
     const { page } = rec;
     await toRefusal(rec);
     const [amount, why] = [page.getByLabel('Amount in dispute'), page.getByLabel('What happened')];
-    await amount.fill(''); await why.fill('');
+    await amount.fill(''); await why.fill(''); await why.blur();
     rec.where(`${NAME}/try`, 'The shop');
     await rec.point(page.getByRole('heading', { level: 1 }), { dx: 0.35, seconds: 0.7 });
     await rec.until(rec.at('contract') - 0.2);
@@ -66,7 +66,8 @@ const scenes = {
     const { page } = rec;
     await toOffer(rec);
     const field = page.getByLabel('Change what the shop signed to');
-    await field.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    await page.waitForTimeout(400);
     rec.where(`${NAME}/try`, 'The company, cheating');
     await rec.click(field, { dx: 0.15, seconds: 0.7 });
     await rec.until(rec.at('five') - 0.1);
@@ -80,11 +81,13 @@ const scenes = {
     await rec.until(rec.at('and') - 0.35);
     await refused.evaluate((a) => a.removeAttribute('target'));
     const hash = (await refused.getAttribute('href')).split('/').at(-1);
-    await rec.click(refused, { dx: 0.3, seconds: 0.1 });
+    await rec.click(refused, { dx: 0.3, seconds: 0.1, leaves: true });
     const failed = page.getByText('Failed', { exact: false }).first();
     await rec.meanwhile(async () => { await page.waitForURL(/stellar\.expert/); await failed.waitFor(); await page.waitForTimeout(2500); });
     rec.where(`stellar.expert/explorer/testnet/tx/${hash.slice(0, 16)}…`, 'Stellar\'s public record');
-    await rec.point(failed, { seconds: 0.5 });
+    // The explorer opens notes on hover, which would cover the word.
+    await page.mouse.move(5, 850);
+    await rec.point(failed, { dx: 0.5, dy: 0.9, seconds: 0.5, hover: false });
   }),
 
   s07: () => record('s07', { storage: people(cast.offered), extra: 0.8 }, async (rec) => {
@@ -101,7 +104,7 @@ const scenes = {
     await rec.until(rec.at('dates') - 0.45);
     await rec.point(page.getByText('Held until'), { dx: 0.9, seconds: 0.4 });
     await rec.until(rec.at('already') - 0.2);
-    if ((await accept.boundingBox()).y > 760) await rec.scroll(260, 0.5);
+    if ((await accept.boundingBox()).y > 720) await rec.scroll(330, 0.5);
     await rec.point(page.getByText('We ran this deal'), { dx: 0.4, seconds: 0.4 });
     await rec.until(rec.at('sign') - 0.35);
     await rec.click(accept, { seconds: 0.4 });
@@ -128,7 +131,7 @@ const scenes = {
     await rec.point(paid, { seconds: 0.5 });
   }),
 
-  s09: () => record('s09', { storage: people(cast.offered), extra: 0.4 }, async (rec) => {
+  s09: () => record('s09', { storage: people(cast.offered), extra: 1.2 }, async (rec) => {
     const { page } = rec;
     await page.goto(`${SITE}/cases`);
     const field = page.getByLabel('Your public address');
@@ -143,7 +146,7 @@ const scenes = {
     await rec.click(button(page, 'Find cases'), { seconds: 0.35 });
     const row = page.locator('.cases a').first();
     await rec.meanwhile(() => row.waitFor());
-    await rec.until(rec.at('case') + 0.1);
+    await rec.until(rec.at('case') + 0.7);
     await rec.click(row, { dx: 0.3, seconds: 0.4 });
     await rec.meanwhile(async () => { await heading(page, 'is held'); await page.locator('.proof .log').waitFor(); await page.waitForTimeout(1800); });
     rec.where(`${NAME}/case/${cast.held.caseId.slice(0, 16)}…`, 'The customer');
@@ -189,12 +192,14 @@ const scenes = {
     await rec.point(page.getByRole('heading', { level: 1 }), { dx: 0.3, seconds: 0.5 });
   }),
 
-  s11: () => record('s11', { extra: 0.3 }, async (rec) => {
+  s11: () => record('s11', { extra: 0.6 }, async (rec) => {
     const { page } = rec;
     await page.goto(SITE);
     const field = page.getByLabel('See who can freeze your money');
     await field.waitFor();
-    await page.waitForTimeout(3500);
+    await page.getByText('The block shows live data').waitFor();
+    await page.waitForTimeout(6000);
+    await page.evaluate(() => window.scrollTo({ top: 60, behavior: 'instant' }));
     rec.where(NAME, 'Anyone, on Stellar\'s live network');
     await rec.click(field, { dx: 0.2, seconds: 0.6 });
     await rec.until(rec.at('address') - 0.1);
@@ -203,8 +208,10 @@ const scenes = {
     await rec.click(button(page, 'Look up'), { seconds: 0.35 });
     const row = page.locator('.rows .row').first();
     await rec.meanwhile(async () => { await row.waitFor(); await page.waitForTimeout(1200); });
-    await rec.until(rec.at('frozen') - 0.5);
-    await rec.point(row, { dx: 0.25 });
+    await rec.until(rec.at('which') - 0.3);
+    await rec.scroll(400, 0.7);
+    await rec.until(rec.at('frozen') - 0.4);
+    await rec.point(row, { dx: 0.25, seconds: 0.4 });
     await rec.until(rec.at('whom') - 0.3);
     await rec.point(row, { dx: 0.55 });
   }),
@@ -216,7 +223,7 @@ async function label(page, side, text) {
     const ice = document.querySelector('canvas').getBoundingClientRect();
     const note = document.createElement('div');
     note.textContent = words;
-    note.style.cssText = `position:absolute;z-index:99;top:${ice.bottom + scrollY - 6}px;${where === 'left' ? `left:${ice.left}px;border-left` : `right:${innerWidth - ice.right}px;border-right`}:5px solid ${where === 'left' ? '#f2a516' : '#c2341d'};background:#fff;color:#0e3440;padding:14px 20px;font:600 22px/1.2 "Familjen Grotesk Variable",sans-serif`;
+    note.style.cssText = `position:absolute;z-index:99;top:${ice.bottom + scrollY - 76}px;${where === 'left' ? `left:${ice.left}px;border-left` : `right:${innerWidth - ice.right}px;border-right`}:5px solid ${where === 'left' ? '#f2a516' : '#c2341d'};background:#fff;color:#0e3440;padding:14px 20px;font:600 22px/1.2 "Familjen Grotesk Variable",sans-serif`;
     document.body.append(note);
     note.animate([{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
   }, [side, text]);

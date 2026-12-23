@@ -83,14 +83,14 @@ export async function record(id, { bar = true, storage = {}, extra = 0, lines = 
     /** What the address bar says from now on, and who is acting. */
     where(url, who) { bars.push({ from: now(), url, who }); },
     async until(time) { while (now() < time - 0.001) await frame(); },
-    async point(target, { dx = 0.5, dy = 0.5, seconds = 0.5 } = {}) {
+    async point(target, { dx = 0.5, dy = 0.5, seconds = 0.5, hover = true } = {}) {
       const [from, to] = [{ x: cursor.x, y: cursor.y }, await centre(target, dx, dy)];
       const steps = Math.max(1, Math.round(seconds * FPS));
       for (let i = 1; i <= steps; i += 1) {
         const k = smooth(i / steps);
         cursor.x = from.x + (to.x - from.x) * k;
         cursor.y = from.y + (to.y - from.y) * k;
-        await page.mouse.move(cursor.x, cursor.y);
+        if (hover) await page.mouse.move(cursor.x, cursor.y);
         await frame();
       }
     },
@@ -98,8 +98,10 @@ export async function record(id, { bar = true, storage = {}, extra = 0, lines = 
       await rec.point(target, options);
       cursor.press = 0.01;
       sounds.push({ at: now(), sound: 'click' });
-      await target.click({ position: undefined, noWaitAfter: true, force: true });
-      for (let i = 0; i < 5; i += 1) await frame();
+      // Leaving the page would stop the filming, so then the press is shown first.
+      if (options?.leaves) for (let i = 0; i < 6; i += 1) await frame();
+      await target.click({ noWaitAfter: true, force: true });
+      if (!options?.leaves) for (let i = 0; i < 5; i += 1) await frame();
     },
     async type(target, text, perSecond = 18) {
       let typed = '';
@@ -122,7 +124,8 @@ export async function record(id, { bar = true, storage = {}, extra = 0, lines = 
     },
     /** Let the page live at normal speed, unfilmed, until something happens. */
     async meanwhile(wait) {
-      await page.evaluate(() => window.__film.go());
+      cursor.press = 0;
+      await page.evaluate(() => window.__film.go()).catch(() => undefined);
       await wait();
     },
     sound(name, at = now()) { sounds.push({ at, sound: name }); },
