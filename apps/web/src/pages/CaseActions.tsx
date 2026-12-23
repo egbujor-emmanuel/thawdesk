@@ -53,7 +53,7 @@ export function CaseActions({ desk, full, now, busy, act, connect }: Props) {
     <section className="actions">
       {forAnyone.length > 0 && <><h2>Anyone can do this</h2><p>No wallet needed. This site makes a throwaway test account to send it.</p>{forAnyone}</>}
       <h2>Are you part of this case?</h2>
-      {!me && <button className="plain" disabled={busy} onClick={() => connect(setMe, connectWallet)}>Connect Freighter</button>}
+      {!me && <button className="plain" disabled={busy} onClick={() => connect(setMe, connectWallet)}>Connect Varial</button>}
       {me && (roles.length > 0 ? roles : <p>The connected account has nothing to do here right now.</p>)}
     </section>
   );

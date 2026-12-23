@@ -100,7 +100,7 @@ const link = encodeOffer(await signOffer(desk, holder, caseId, statement, {
 await acceptOffer(desk, company, decodeOffer(link));
 ```
 
-`holder` and `company` are signers. `keySigner` makes one from a key, and [wallet.ts](apps/web/src/ui/wallet.ts) makes one from the Freighter wallet.
+`holder` and `company` are signers. `keySigner` makes one from a key, and [wallet.ts](apps/web/src/ui/wallet.ts) makes one from Varial, the wallet formerly called Freighter.
 
 | Folder | Contents |
 |---|---|

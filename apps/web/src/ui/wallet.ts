@@ -1,18 +1,18 @@
 import { TransactionBuilder, authorizeEntry, type Transaction } from '@stellar/stellar-sdk';
 import { DeskError, TESTNET, type Signer } from '@thawdesk/client';
 
-const FREIGHTER = 'https://www.freighter.app';
+const VARIAL = 'https://varialwallet.com';
 
-/** Connects the Freighter wallet and checks it is on the test network. */
+/** Connects Varial, the wallet formerly called Freighter, and checks it is on the test network. */
 export async function connectWallet(): Promise<Signer> {
-  const wallet = await import('@stellar/freighter-api');
+  const wallet = await import('@stellar/varial-sdk');
   if (!(await wallet.isConnected()).isConnected) {
-    throw new DeskError(`This step needs the Freighter wallet. Install it from ${FREIGHTER}, then try again.`);
+    throw new DeskError(`This step needs Varial, the wallet that used to be called Freighter. Install it from ${VARIAL}, then try again.`);
   }
   const access = await wallet.requestAccess();
   if (access.error) throw new DeskError('The wallet did not allow this site to connect.');
   const network = await wallet.getNetwork();
-  if (network.networkPassphrase !== TESTNET.passphrase) throw new DeskError('Switch Freighter to Test Net, then try again.');
+  if (network.networkPassphrase !== TESTNET.passphrase) throw new DeskError('Switch Varial to Test Net, then try again.');
   const options = { networkPassphrase: TESTNET.passphrase, address: access.address };
 
   return {

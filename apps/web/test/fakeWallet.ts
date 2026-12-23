@@ -1,4 +1,4 @@
-// Stands in for the Freighter extension in browser tests. It answers the same
+// Stands in for the Varial extension (formerly Freighter) in browser tests. It answers the same
 // window messages, signing with throwaway test-network keys. Never shipped:
 // nothing in src/ imports this file.
 import { Keypair, TransactionBuilder, hash } from '@stellar/stellar-sdk';

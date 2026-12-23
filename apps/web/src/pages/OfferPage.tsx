@@ -66,7 +66,7 @@ export function OfferPage() {
       {waiting && !expired && (
         <>
           <p>The holder has already signed exactly these terms. Your signature unfreezes the account and moves the disputed part to a contract used only for this case, in one transaction. You can still freeze that account again later, and the case would show it.</p>
-          <button disabled={busy !== null} onClick={accept}>{busy ? 'Waiting for your wallet' : 'Accept with Freighter'}</button>
+          <button disabled={busy !== null} onClick={accept}>{busy ? 'Waiting for your wallet' : 'Accept with Varial'}</button>
         </>
       )}
       <Problem>{error}</Problem>

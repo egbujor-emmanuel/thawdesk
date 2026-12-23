@@ -75,7 +75,7 @@ export function OpenPage() {
       <main>
         <h1>Open a case for a frozen balance</h1>
         <p>You will say which amount is in dispute and sign an offer to have only that part held. Your wallet signs twice: once to put the case on record, once for the offer.</p>
-        <button disabled={busy !== null} onClick={connect}>{busy ? 'Connecting' : 'Connect Freighter'}</button>
+        <button disabled={busy !== null} onClick={connect}>{busy ? 'Connecting' : 'Connect Varial'}</button>
         <Problem>{error}</Problem>
         <p>No frozen balance? <Link to="/try">Try the whole thing with test money</Link>. That needs no wallet.</p>
       </main>
