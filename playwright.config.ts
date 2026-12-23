@@ -8,7 +8,9 @@ export default defineConfig({
   // Each step is a real transaction, about 5 seconds, and new accounts take up to 45.
   timeout: 300_000,
   expect: { timeout: 60_000 },
-  workers: 1,
+  // Every test makes its own accounts, so they can run side by side.
+  fullyParallel: true,
+  workers: 4,
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: { ...devices['Desktop Chrome'], channel: 'chrome', baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },

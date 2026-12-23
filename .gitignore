@@ -8,6 +8,3 @@ dist/
 *.log
 test_snapshots/
 test-results/
-CLAUDE.md
-.claude/
-.mcp.json
