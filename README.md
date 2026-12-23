@@ -75,6 +75,7 @@ Related work, and how it differs:
 
 | Project | What it does | Difference |
 |---|---|---|
+| [Habeas](https://github.com/Prashant-Mishra-12569/habeas) | Puts a public case, a deadline and a reviewer in front of freezes and clawbacks on Stellar | The company must hand over control of its token, and the whole balance stays frozen during a case. Thawdesk frees everything but the disputed amount, and the holder can start it. Our optional switch covers some of the same ground as Habeas |
 | OpenZeppelin's RWA token for Stellar | Freezes part of a balance | Only for tokens built on it, not for existing assets |
 | ERC-3643 | Same, on Ethereum | Same |
 | ERC-20R (Stanford, 2022) | Transfers that can be reversed after a dispute | Needs a new kind of token |
