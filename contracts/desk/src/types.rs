@@ -5,6 +5,8 @@ pub const DAY: u64 = 86_400;
 pub const ANSWER_WINDOW: u64 = 7 * DAY;
 /// No deal may hold money for longer than this, extensions included.
 pub const LONGEST_HOLD: u64 = 180 * DAY;
+/// How many cases `cases_of` returns at once.
+pub const PAGE: u32 = 20;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -63,6 +65,8 @@ pub struct Case {
     pub opened_at: u64,
     /// 0 until the company answers.
     pub answered_at: u64,
+    /// When a deal, a lift or a withdrawal ended the wait. 0 until then.
+    pub settled_at: u64,
 }
 
 /// What both sides signed, and where the money is.
@@ -88,6 +92,10 @@ pub enum Key {
     Deal(BytesN<32>),
     /// The case a holder currently has open for a token.
     Active(Address, Address),
+    /// How many cases name this address.
+    Count(Address),
+    /// One of them, by its place in the list.
+    Listed(Address, u32),
 }
 
 #[contracterror]

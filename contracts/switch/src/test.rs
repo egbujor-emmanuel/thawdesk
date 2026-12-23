@@ -1,6 +1,7 @@
 extern crate std;
 use crate::{Error, Switch, SwitchClient, Terms, DAY, LONGEST_FREEZE};
 use soroban_sdk::{
+    contract, contractimpl,
     testutils::{Address as _, IssuerFlags, Ledger, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
     Address, BytesN, Env, IntoVal,
@@ -131,7 +132,8 @@ fn a_deal_works_with_one_company_signature() {
     let vault = w.desk.vault_address(&id);
     let settle_args = (id.clone(), terms.clone()).into_val(&w.e);
     let accept_args = (w.desk.address.clone(), id.clone(), w.shop.clone(), terms.clone()).into_val(&w.e);
-    let company = MockAuthInvoke { contract: &w.switch.address, fn_name: "accept", args: accept_args, sub_invokes: &[] };
+    let company =
+        MockAuthInvoke { contract: &w.switch.address, fn_name: "accept", args: accept_args, sub_invokes: &[] };
     let pay = [MockAuthInvoke {
         contract: &w.token.address,
         fn_name: "transfer",
@@ -190,4 +192,40 @@ fn a_limit_above_180_days_is_refused() {
     let e = Env::default();
     let any = Address::generate(&e);
     e.register(Switch, (any.clone(), any, LONGEST_FREEZE + 1));
+}
+
+/// A desk the company wrote itself. It says a deal was made and does nothing.
+#[contract]
+struct FakeDesk;
+#[contractimpl]
+impl FakeDesk {
+    pub fn vault_address(e: Env, _id: BytesN<32>) -> Address {
+        e.current_contract_address()
+    }
+    pub fn settle(e: Env, _id: BytesN<32>, _terms: Terms) -> Address {
+        e.current_contract_address()
+    }
+}
+
+#[test]
+fn a_fake_desk_cannot_turn_a_timed_freeze_into_a_lasting_one() {
+    let w = world();
+    w.freeze();
+    let fake = w.e.register(FakeDesk, ());
+    assert_eq!(w.switch.try_accept(&fake, &w.hash(1), &w.shop, &w.terms()), Err(Ok(Error::StillFrozen)));
+    assert!(w.switch.freeze_of(&w.shop).unwrap().active);
+    w.e.ledger().set_timestamp(START + 10 * DAY);
+    w.switch.expire(&w.shop);
+    assert!(!w.is_frozen());
+}
+
+#[test]
+fn the_company_can_still_issue_its_token_behind_the_switch() {
+    let w = world();
+    assert!(w.asset.try_mint(&w.shop, &5).is_ok(), "mocked signatures reach the token");
+    w.switch.mint(&w.shop, &7);
+    assert_eq!(w.token.balance(&w.shop), 1_012);
+    w.e.set_auths(&[]);
+    assert!(w.switch.try_mint(&w.shop, &7).is_err());
+    assert!(w.asset.try_mint(&w.shop, &7).is_err());
 }

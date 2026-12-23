@@ -19,7 +19,7 @@ use soroban_sdk::{
     contract, contractclient, contractimpl,
     token::{StellarAssetClient, TokenClient},
     xdr::ToXdr,
-    Address, BytesN, ContractExecutable, Env, Executable,
+    Address, BytesN, ContractExecutable, Env, Executable, Vec,
 };
 
 #[contractclient(name = "VaultClient")]
@@ -75,8 +75,11 @@ impl Desk {
                 frozen_balance,
                 opened_at: e.ledger().timestamp(),
                 answered_at: 0,
+                settled_at: 0,
             },
         );
+        list(&e, &holder, &id);
+        list(&e, &token, &id);
         events::Opened { token, holder, id: id.clone(), statement, frozen_balance }.publish(&e);
         Ok(id)
     }
@@ -101,6 +104,10 @@ impl Desk {
         let company = company(&e, &case);
         company.require_auth();
         case.holder.require_auth();
+        // An offer signed during a freeze is not a way to hold money after it.
+        if !is_frozen(&e, &case.token, &case.holder) {
+            return Err(Error::NotFrozen);
+        }
         check_terms(&e, &case, &company, &terms)?;
 
         let vault_wasm: BytesN<32> = e.storage().instance().get(&Key::VaultWasm).unwrap();
@@ -117,7 +124,7 @@ impl Desk {
         let before = token.balance(&case.holder);
         token.transfer(&case.holder, &vault, &terms.amount);
 
-        clear_active(&e, &case);
+        stop_waiting(&e, &mut case);
         case.status = Status::Held;
         save(&e, &id, &case);
         save_deal(
@@ -132,6 +139,8 @@ impl Desk {
                 refrozen_at: 0,
             },
         );
+        list(&e, &terms.claimant, &id);
+        list(&e, &terms.decider, &id);
         events::Settled {
             id,
             vault: vault.clone(),
@@ -147,18 +156,19 @@ impl Desk {
     pub fn withdraw(e: Env, id: BytesN<32>) -> Result<(), Error> {
         let mut case = load(&e, &id, Status::Open)?;
         case.holder.require_auth();
-        clear_active(&e, &case);
+        stop_waiting(&e, &mut case);
         close(&e, &id, &mut case, Outcome::Withdrawn);
         Ok(())
     }
 
-    /// Anyone can record that the company unfroze the holder without a deal.
+    /// Anyone, the company included, can record that the holder was unfrozen
+    /// without a deal. The record shows when it was reported.
     pub fn note_lifted(e: Env, id: BytesN<32>) -> Result<(), Error> {
         let mut case = load(&e, &id, Status::Open)?;
         if is_frozen(&e, &case.token, &case.holder) {
             return Err(Error::StillFrozen);
         }
-        clear_active(&e, &case);
+        stop_waiting(&e, &mut case);
         close(&e, &id, &mut case, Outcome::Lifted);
         Ok(())
     }
@@ -192,11 +202,11 @@ impl Desk {
     /// rest goes back to the holder.
     pub fn rule(e: Env, id: BytesN<32>, to_claimant: i128, reason: BytesN<32>) -> Result<(), Error> {
         let (mut case, mut deal) = load_for_decider(&e, &id)?;
-        if to_claimant < 0 || to_claimant > deal.held {
+        if to_claimant < 0 || to_claimant > deal.held.min(in_vault(&e, &case, &deal)) {
             return Err(Error::BadAmount);
         }
         let vault = VaultClient::new(&e, &deal.vault);
-        deal.held -= to_claimant;
+        deal.held = in_vault(&e, &case, &deal) - to_claimant;
         deal.appealed_at = 0;
         case.outcome = Outcome::Ruled;
         save(&e, &id, &case);
@@ -287,13 +297,27 @@ impl Desk {
         e.storage().persistent().get(&Key::Active(token, holder))
     }
 
-    /// True if the company did not answer within the window, even if it
-    /// answered later.
+    /// The cases that name this address, newest first, a page at a time.
+    /// Holders, claimants and deciders use their own address. A company uses
+    /// its token's. Stellar's servers forget events after a week, but a hold
+    /// can last 180 days, so the list has to live here.
+    pub fn cases_of(e: Env, who: Address, skip: u32) -> Vec<BytesN<32>> {
+        let left = count(&e, &who).saturating_sub(skip);
+        let mut page = Vec::new(&e);
+        for n in (left.saturating_sub(PAGE)..left).rev() {
+            page.push_back(e.storage().persistent().get(&Key::Listed(who.clone(), n)).unwrap());
+        }
+        page
+    }
+
+    /// True if the company neither answered nor ended the freeze within the
+    /// window. Doing either later does not change it back.
     pub fn unanswered(e: Env, id: BytesN<32>) -> Result<bool, Error> {
         let case = get(&e, &id)?;
-        let waited_until = match case.answered_at {
-            0 if case.status == Status::Open => e.ledger().timestamp(),
-            answered_at => answered_at,
+        let waited_until = match (case.answered_at, case.settled_at) {
+            (0, 0) => e.ledger().timestamp(),
+            (0, settled_at) => settled_at,
+            (answered_at, _) => answered_at,
         };
         Ok(waited_until > case.opened_at + ANSWER_WINDOW)
     }
@@ -371,6 +395,17 @@ fn load_for_decider(e: &Env, id: &BytesN<32>) -> Result<(Case, Deal), Error> {
     Ok((case, deal))
 }
 
+fn count(e: &Env, who: &Address) -> u32 {
+    e.storage().persistent().get(&Key::Count(who.clone())).unwrap_or(0)
+}
+
+/// One entry per case, so a long list never makes the next case dearer.
+fn list(e: &Env, who: &Address, id: &BytesN<32>) {
+    let n = count(e, who);
+    e.storage().persistent().set(&Key::Listed(who.clone(), n), id);
+    e.storage().persistent().set(&Key::Count(who.clone()), &(n + 1));
+}
+
 fn save(e: &Env, id: &BytesN<32>, case: &Case) {
     e.storage().persistent().set(&Key::Case(id.clone()), case);
 }
@@ -379,16 +414,27 @@ fn save_deal(e: &Env, id: &BytesN<32>, deal: &Deal) {
     e.storage().persistent().set(&Key::Deal(id.clone()), deal);
 }
 
-fn clear_active(e: &Env, case: &Case) {
+/// The company no longer owes this case an answer, and the holder may open
+/// another.
+fn stop_waiting(e: &Env, case: &mut Case) {
+    case.settled_at = e.ledger().timestamp();
     e.storage().persistent().remove(&Key::Active(case.token.clone(), case.holder.clone()));
 }
 
+/// What the vault really holds. It can differ from the agreed amount if the
+/// company took some back, or if someone sent money there directly.
+fn in_vault(e: &Env, case: &Case, deal: &Deal) -> i128 {
+    TokenClient::new(e, &case.token).balance(&deal.vault)
+}
+
 fn return_held(e: &Env, id: &BytesN<32>, case: &mut Case, deal: &mut Deal, outcome: Outcome) {
-    let amount = deal.held;
+    let amount = in_vault(e, case, deal);
     deal.held = 0;
     save_deal(e, id, deal);
     close(e, id, case, outcome);
-    VaultClient::new(e, &deal.vault).pay(&case.holder, &amount);
+    if amount > 0 {
+        VaultClient::new(e, &deal.vault).pay(&case.holder, &amount);
+    }
 }
 
 fn close(e: &Env, id: &BytesN<32>, case: &mut Case, outcome: Outcome) {

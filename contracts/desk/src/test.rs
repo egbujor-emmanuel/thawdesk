@@ -24,12 +24,21 @@ struct World<'a> {
 
 /// A token with the same switches as USDC on Stellar: freezing on, clawback off.
 fn world<'a>() -> World<'a> {
+    world_with(&[IssuerFlags::RevocableFlag])
+}
+
+/// The same, but the company can also take money back.
+fn clawback_world<'a>() -> World<'a> {
+    world_with(&[IssuerFlags::RevocableFlag, IssuerFlags::ClawbackEnabledFlag])
+}
+
+fn world_with<'a>(flags: &[IssuerFlags]) -> World<'a> {
     let e = Env::default();
     e.mock_all_auths();
     e.ledger().set_timestamp(START);
     let company = Address::generate(&e);
     let sac = e.register_stellar_asset_contract_v2(company.clone());
-    sac.issuer().set_flag(IssuerFlags::RevocableFlag);
+    flags.iter().for_each(|flag| sac.issuer().set_flag(flag.clone()));
     let wasm = e.deployer().upload_contract_wasm(VAULT);
     let desk = DeskClient::new(&e, &e.register(Desk, (wasm,)));
     let w = World {
@@ -159,9 +168,8 @@ fn neither_side_can_settle_alone() {
 #[test]
 fn a_case_needs_a_real_freeze() {
     let w = world();
-    let try_open = |token: &Address, who: &Address| {
-        w.desk.try_open(token, who, &w.hash(1), &w.hash(9)).unwrap_err().unwrap()
-    };
+    let try_open =
+        |token: &Address, who: &Address| w.desk.try_open(token, who, &w.hash(1), &w.hash(9)).unwrap_err().unwrap();
     assert_eq!(try_open(&w.token.address, &w.shop), Error::NotFrozen);
 
     let empty = Address::generate(&w.e);
@@ -417,4 +425,106 @@ fn freezing_again_after_a_deal_goes_on_the_record() {
     w.e.mock_auths(&[]);
     w.desk.report_refreeze(&id);
     assert_eq!(w.desk.deal(&id).refrozen_at, START + DAY);
+}
+
+#[test]
+fn accepting_or_lifting_late_does_not_erase_the_silence() {
+    let late = START + ANSWER_WINDOW + 1;
+    let w = world();
+    w.freeze(&w.shop);
+    let id = w.open(&w.shop, 1);
+    w.at(late);
+    w.desk.settle(&id, &w.terms());
+    assert!(w.desk.unanswered(&id), "accepted late");
+
+    let w = world();
+    w.freeze(&w.shop);
+    let id = w.open(&w.shop, 1);
+    w.at(late);
+    w.asset.set_authorized(&w.shop, &true);
+    w.desk.note_lifted(&id);
+    assert!(w.desk.unanswered(&id), "lifted late");
+
+    let w = world();
+    w.freeze(&w.shop);
+    let id = w.open(&w.shop, 1);
+    w.at(late);
+    w.desk.withdraw(&id);
+    assert!(w.desk.unanswered(&id), "withdrawn after waiting too long");
+}
+
+#[test]
+fn a_deal_made_in_time_never_turns_into_silence() {
+    let w = world();
+    let id = w.held();
+    w.at(START + 29 * DAY);
+    assert!(!w.desk.unanswered(&id));
+}
+
+#[test]
+fn an_old_offer_cannot_be_used_once_the_holder_is_free() {
+    let w = world();
+    w.freeze(&w.shop);
+    let id = w.open(&w.shop, 1);
+    w.asset.set_authorized(&w.shop, &true);
+    assert_eq!(w.desk.try_settle(&id, &w.terms()), Err(Ok(Error::NotFrozen)));
+    assert_eq!(w.dollars(&w.shop), 80_000);
+}
+
+#[test]
+fn what_is_left_after_a_clawback_can_still_be_paid_out() {
+    let w = clawback_world();
+    let id = w.held();
+    w.asset.clawback(&w.vault(&id), &(20 * DOLLAR));
+    assert_eq!(w.desk.try_rule(&id, &(31 * DOLLAR), &w.hash(5)), Err(Ok(Error::BadAmount)));
+    w.at(START + 30 * DAY);
+    w.desk.release(&id);
+    assert_eq!(w.dollars(&w.shop), 79_980);
+
+    let w = clawback_world();
+    let id = w.held();
+    w.asset.clawback(&w.vault(&id), &(20 * DOLLAR));
+    w.desk.rule(&id, &(10 * DOLLAR), &w.hash(5));
+    assert_eq!((w.dollars(&w.claimant), w.dollars(&w.shop)), (10, 79_970));
+}
+
+#[test]
+fn an_emptied_vault_can_still_be_closed() {
+    let w = clawback_world();
+    let id = w.held();
+    w.asset.clawback(&w.vault(&id), &(50 * DOLLAR));
+    w.at(START + 30 * DAY);
+    w.desk.release(&id);
+    assert_eq!(w.desk.case(&id).outcome, Outcome::Expired);
+}
+
+#[test]
+fn everyone_in_a_case_can_find_it_without_its_number() {
+    let w = world();
+    w.freeze(&w.shop);
+    let id = w.open(&w.shop, 1);
+    let ids = |who: &Address| w.desk.cases_of(who, &0).iter().collect::<std::vec::Vec<_>>();
+    assert_eq!(ids(&w.shop), [id.clone()]);
+    assert_eq!(ids(&w.token.address), [id.clone()], "the company looks under its token");
+    assert!(ids(&w.claimant).is_empty(), "nobody is named until both sides have signed");
+    w.desk.settle(&id, &w.terms());
+    assert_eq!(ids(&w.claimant), [id.clone()]);
+    assert_eq!(ids(&w.decider), [id]);
+}
+
+#[test]
+fn a_long_list_of_cases_is_read_in_pages_newest_first() {
+    let w = world();
+    w.freeze(&w.shop);
+    let mut opened = std::vec::Vec::new();
+    for salt in 0..23 {
+        let id = w.open(&w.shop, salt);
+        w.desk.withdraw(&id);
+        opened.insert(0, id);
+    }
+    let page = |skip: u32| w.desk.cases_of(&w.shop, &skip).iter().collect::<std::vec::Vec<_>>();
+    assert_eq!(page(0), opened[..20]);
+    assert_eq!(page(20), opened[20..]);
+    assert!(page(23).is_empty());
+    assert!(page(u32::MAX).is_empty());
 }

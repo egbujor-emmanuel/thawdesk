@@ -86,6 +86,8 @@ pub enum Error {
     TooEarly = 5,
     /// The company cannot decide its own dispute.
     DeciderNotNeutral = 6,
+    /// The desk named in the call did not unfreeze the holder.
+    StillFrozen = 7,
 }
 
 #[contractevent]
@@ -167,8 +169,24 @@ impl Switch {
         end(&e, &holder);
         let desk = DeskClient::new(&e, &desk);
         let vault = desk.vault_address(&id);
-        e.authorize_as_current_contract(vec![&e, may_hold(&e, &rules.token, &holder), may_hold(&e, &rules.token, &vault)]);
-        Ok(desk.settle(&id, &terms))
+        e.authorize_as_current_contract(vec![
+            &e,
+            may_hold(&e, &rules.token, &holder),
+            may_hold(&e, &rules.token, &vault),
+        ]);
+        let vault = desk.settle(&id, &terms);
+        // The caller chooses the desk, so its word is not enough.
+        if !StellarAssetClient::new(&e, &rules.token).authorized(&holder) {
+            return Err(Error::StillFrozen);
+        }
+        Ok(vault)
+    }
+
+    /// Issues more of the token, so the company can lock its issuing account
+    /// and stay in business. There is deliberately no way to take money back.
+    pub fn mint(e: Env, to: Address, amount: i128) {
+        let rules = signed_by_company(&e);
+        StellarAssetClient::new(&e, &rules.token).mint(&to, &amount);
     }
 
     /// Answers a case without a deal.
