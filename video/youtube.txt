@@ -1,0 +1,13 @@
+Title:
+Thawdesk: free a frozen Stellar balance, except the part in dispute (voice: elevenlabs.io)
+
+Description:
+A token company on Stellar freezes an account with one switch, and the switch covers the whole balance. Thawdesk lets the holder and the company each sign once, so everything goes free except the disputed amount.
+
+Try it with test money, no wallet needed: https://thawdesk.vercel.app/try
+Code: https://github.com/egbujor-emmanuel/thawdesk
+
+Everything on screen runs on Stellar's public test network.
+Voice made with ElevenLabs: https://elevenlabs.io
+
+Visibility: Public. Made for kids: No.

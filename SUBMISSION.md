@@ -28,4 +28,4 @@ It works with tokens already issued on Stellar whose company can freeze them, wi
 
 **Repository:** https://github.com/egbujor-emmanuel/thawdesk
 
-**Video:** added when it is ready.
+**Video:** https://github.com/egbujor-emmanuel/thawdesk/releases/tag/film (2 minutes 8 seconds)

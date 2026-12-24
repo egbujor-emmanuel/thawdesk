@@ -2,7 +2,7 @@
 
 **Free a frozen Stellar balance, except the part in dispute.**
 
-[Open the site](https://thawdesk.vercel.app) | [Try it with test money](https://thawdesk.vercel.app/try) | [Five-minute route](JUDGES.md)
+[Open the site](https://thawdesk.vercel.app) | [Try it with test money](https://thawdesk.vercel.app/try) | [Two-minute film](https://github.com/egbujor-emmanuel/thawdesk/releases/tag/film) | [Five-minute route](JUDGES.md)
 
 A token company on Stellar freezes an account with a single switch. The switch covers the whole balance, so one disputed $50 payment can lock $80,000. With Thawdesk, the holder and the company each sign once. One transaction unfreezes the account and moves only the disputed amount to a contract made for that case, for a limited time.
 
