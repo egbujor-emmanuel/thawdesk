@@ -2,6 +2,10 @@
 
 Free a frozen Stellar balance, except the part in dispute. Works in Node 22.18 or newer and in browsers. No server and no API key.
 
+```sh
+npm install https://github.com/egbujor-emmanuel/thawdesk/releases/download/client-v0.1.0/thawdesk-client-0.1.0.tgz
+```
+
 ```ts
 import { DAY, Desk, TESTNET, acceptOffer, casesFor, decodeOffer, encodeOffer, lookUp, parseAmount, prepareAcceptance, signOffer } from '@thawdesk/client';
 

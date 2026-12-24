@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { formatAmount, parseAmount } from '@thawdesk/client';
+import { DeskError, formatAmount, parseAmount } from '@thawdesk/client';
 import { messageOf } from './useTask.ts';
 import { Problem } from './parts.tsx';
 
@@ -16,7 +16,7 @@ export function DealForm({ balance, busy, label, onSubmit }: Props) {
     e.preventDefault();
     try {
       const units = parseAmount(amount);
-      if (units <= 0n || units > balance) throw new Error(`Enter an amount between 0 and ${formatAmount(balance)}.`);
+      if (units <= 0n || units > balance) throw new DeskError(`Enter an amount between 0 and ${formatAmount(balance)}.`);
       setError(null);
       onSubmit({ amount: units, statement: statement.trim() });
     } catch (caught) {

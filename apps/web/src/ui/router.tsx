@@ -11,14 +11,20 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function go(to: string) {
+/** `stay` keeps the scroll position, for an answer on the same page. */
+export function go(to: string, { stay = false } = {}) {
   history.pushState(null, '', to);
   window.dispatchEvent(new Event(CHANGED));
-  window.scrollTo(0, 0);
+  if (!stay) window.scrollTo(0, 0);
 }
 
 export function usePath(): string {
   return useSyncExternalStore(subscribe, () => location.pathname);
+}
+
+/** What follows the `?`, so a result can be shared and Back returns to it. */
+export function useSearch(): string {
+  return useSyncExternalStore(subscribe, () => location.search);
 }
 
 export function useTitle(title: string) {

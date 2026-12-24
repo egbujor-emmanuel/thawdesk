@@ -1,0 +1,5 @@
+# The version that built the deployed contracts. Another one gives different bytes.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+targets = ["wasm32v1-none"]

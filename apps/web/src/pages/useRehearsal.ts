@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  DAY, Desk, RefusedOnChain, TESTNET, acceptOffer, decodeOffer, encodeOffer, formatAmount, parseAmount, pay, peopleFrom, rehearse, setFrozen, signOffer, tryChangedTerms,
+  DAY, Desk, RefusedOnChain, TESTNET, acceptOffer, decodeOffer, encodeOffer, formatAmount, historyOf, parseAmount, pay, peopleFrom, rehearse, setFrozen, signOffer, tryChangedTerms,
   type Offer, type Receipt, type Rehearsal,
 } from '@thawdesk/client';
 import type { Dispute } from '../ui/DealForm.tsx';
@@ -105,14 +105,24 @@ export function useRehearsal() {
     const deal = await desk.current!.deal(current.caseId);
     if (deal && deal.terms.until !== current.terms.until) setOffer({ ...current, terms: deal.terms });
     await readBalance(p);
-    add({ text: record.status === 'Held' ? 'Company accepted the offer on another page' : 'The case was ended on another page' });
-    setStage(record.status === 'Held' ? 'held' : record.outcome === 'Ruled' ? 'ruled' : 'returned');
+    const held = record.status === 'Held';
+    // Stellar's servers list a new transaction a moment late. The step counts without its link.
+    const events = await historyOf(desk.current!, record).catch(() => []);
+    const tx = (held ? events.find(({ name }) => name === 'settled') : events.at(-1))?.tx;
+    add({ text: held ? 'Company accepted the offer on another page' : 'The case was ended on another page', ...(tx && { tx }) });
+    setStage(held ? 'held' : record.outcome === 'Ruled' ? 'ruled' : 'returned');
   }, [add, fresh, readBalance]);
 
   useEffect(() => {
     if (!people || !offer || busy || (stage !== 'offered' && stage !== 'held')) return;
     // A failed check is repeated by the next one, so it is not worth an error.
-    const check = () => { if (!document.hidden) catchUp(people, offer, stage).catch(() => undefined); };
+    let checking = false;
+    const check = async () => {
+      if (document.hidden || checking) return;
+      checking = true;
+      await catchUp(people, offer, stage).catch(() => undefined);
+      checking = false;
+    };
     const timer = setInterval(check, CHECK_EVERY_MS);
     window.addEventListener('focus', check);
     return () => { clearInterval(timer); window.removeEventListener('focus', check); };

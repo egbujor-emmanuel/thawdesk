@@ -107,6 +107,7 @@ function Signed({ offer, holding }: { offer: Offer; holding: Holding }) {
       <IceBlock state={{ amount: `${formatAmount(holding.balance)} ${holding.code}`, disputedShare: share(offer.terms.amount, holding.balance), ice: 'all' }} description="Still frozen, waiting for the company to sign" />
       <h1>Send this link to the company that froze you</h1>
       <p>If they sign it before <When at={signBy} />, {formatAmount(holding.balance - offer.terms.amount)} {holding.code} is freed at once. The link cannot be changed or used by anyone else.</p>
+      <p>Every link you sign works until its date, even if you sign another. To cancel them all, withdraw the case from its public record below.</p>
       <p className="link-text">{link}</p>
       <CopyButton text={link}>Copy the link</CopyButton>
       <p><Link to={`/case/${offer.caseId}`}>See the public record of your case</Link></p>

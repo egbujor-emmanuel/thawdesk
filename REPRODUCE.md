@@ -24,11 +24,13 @@ npm run test:browser   # every side of a case in Google Chrome
 Install [Rust](https://rustup.rs) and [Stellar CLI 30.0.1](https://github.com/stellar/stellar-cli/releases/tag/v30.0.1), then:
 
 ```sh
-rustup target add wasm32v1-none
 npm run contracts:test
+npm run same-code   # compares your build, byte for byte, with the contracts running on Stellar
 ```
 
-On Windows without Visual Studio's build tools, use Rust's GNU toolchain: `rustup default stable-x86_64-pc-windows-gnu`.
+`rust-toolchain.toml` names the Rust version that built the deployed contracts, and Rust fetches it by itself.
+
+On Windows without Visual Studio's build tools, use Rust's GNU toolchain: `rustup set default-host x86_64-pc-windows-gnu`.
 
 **4. Your own copy (optional)**
 

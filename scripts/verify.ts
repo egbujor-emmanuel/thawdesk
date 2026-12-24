@@ -73,7 +73,8 @@ const claims = await readJson<Claim[]>('evidence/claims.json');
 const tests = (await Promise.all(['desk', 'switch'].map((name) => readFile(`contracts/${name}/src/test.rs`, 'utf8')))).join('\n');
 for (const { claim, steps, tests: named } of claims) {
   const backed = steps.every((s) => evidence.steps.some(({ step }) => step === s)) && named.every((t) => tests.includes(`fn ${t}()`));
-  check(`claim: ${claim} (${steps.length > 0 ? 'shown on the test network and in contract tests' : 'shown in contract tests only'})`, backed && steps.length + named.length > 0);
+  const shown = [steps.length > 0 && 'on the test network', named.length > 0 && 'in contract tests'].filter(Boolean).join(' and ');
+  check(`claim: ${claim} (shown ${shown})`, backed && steps.length + named.length > 0);
 }
 
 console.log(failures === 0 ? '\nEverything checked.' : `\n${failures} checks failed.`);

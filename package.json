@@ -17,6 +17,7 @@
     "typecheck": "tsc -p packages/client && tsc -p packages/client/test && tsc -p scripts && tsc -p e2e && tsc -p apps/web --noEmit",
     "prove": "node --conditions=thawdesk-source scripts/prove.ts",
     "verify": "node --conditions=thawdesk-source scripts/verify.ts",
+    "same-code": "node --conditions=thawdesk-source scripts/same-code.ts",
     "deploy": "node --conditions=thawdesk-source scripts/deploy.ts",
     "count-freezes": "node --conditions=thawdesk-source scripts/count-freezes.ts",
     "contracts:build": "stellar contract build",

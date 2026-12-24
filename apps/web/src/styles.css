@@ -39,6 +39,8 @@ header { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 nav { display: flex; gap: 1.4rem; }
 nav a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.4em; }
+/* A page still being read keeps the footer below the screen, so nothing jumps when it arrives. */
+main[aria-busy='true'] { min-height: 100svh; align-content: start; }
 footer { margin-top: 5rem; padding-block: 1.5rem 2.5rem; color: var(--slate); font-size: 0.9rem; }
 main { display: grid; justify-items: start; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
 section { display: grid; justify-items: start; gap: 1rem; margin-top: 2.5rem; width: 100%; grid-template-columns: minmax(0, 1fr); }

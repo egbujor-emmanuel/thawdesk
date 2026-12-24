@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { encodeOffer, formatAmount, parseAmount, share, type Offer } from '@thawdesk/client';
+import { DeskError, encodeOffer, formatAmount, parseAmount, share, type Offer } from '@thawdesk/client';
 import { IceBlock } from '../ice/IceBlock.tsx';
 import type { BlockState } from '../ice/scene.ts';
 import { DealForm } from '../ui/DealForm.tsx';
@@ -96,8 +96,8 @@ function AsCompany({ offer, busy, accept, cheat }: { offer: Offer; busy: string 
     e.preventDefault();
     try {
       const units = parseAmount(amount);
-      if (units === signed) throw new Error('That is what the shop signed. Type any other amount.');
-      if (units <= 0n || units > BALANCE) throw new Error(`Enter an amount between 0 and ${formatAmount(BALANCE)}.`);
+      if (units === signed) throw new DeskError('That is what the shop signed. Type any other amount.');
+      if (units <= 0n || units > BALANCE) throw new DeskError(`Enter an amount between 0 and ${formatAmount(BALANCE)}.`);
       setError(null);
       cheat(units);
     } catch (caught) {
@@ -139,7 +139,7 @@ function WhileHeld({ offer, busy, balance, releasedAt, actions, paid }: HeldProp
           <Ruling held={offer.terms.amount} code={CODE} busy={working} onRule={actions.rule} />
         </details>
       )}
-      <p>{wait > 0 ? `Nobody decides. In ${wait} seconds the time limit passes, and anyone can send the money back.` : 'The time limit has passed, so nobody can keep this money now.'}</p>
+      <p>{wait > 0 ? `Nobody decides. In ${wait} seconds the time limit passes, and anyone can send the money back.` : 'The time limit has passed, so the decider can no longer split this money, and nobody can keep it. To be the decider, start again and split it within two minutes.'}</p>
       <button className={!paid ? 'plain' : undefined} disabled={working || wait > 0} onClick={actions.release}>{busy === 'release' ? 'Sending back' : 'Send the held money back'}</button>
     </div>
   );

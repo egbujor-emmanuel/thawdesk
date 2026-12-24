@@ -482,6 +482,16 @@ fn an_old_offer_cannot_be_used_once_the_holder_is_free() {
 }
 
 #[test]
+fn withdrawing_a_case_cancels_the_offers_signed_for_it() {
+    let w = world();
+    w.freeze(&w.shop);
+    let id = w.open(&w.shop, 1);
+    w.desk.withdraw(&id);
+    assert_eq!(w.desk.try_settle(&id, &w.terms()), Err(Ok(Error::WrongStatus)));
+    assert_eq!(w.dollars(&w.shop), 80_000);
+}
+
+#[test]
 fn what_is_left_after_a_clawback_can_still_be_paid_out() {
     let w = clawback_world();
     let id = w.held();

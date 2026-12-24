@@ -28,7 +28,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: rustup toolchain install stable --profile minimal --target wasm32v1-none
+      - run: rustup toolchain install
       - uses: stellar/stellar-cli@v30.0.1
       - run: stellar contract build
       - run: cargo test
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run same-code

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   Desk, TESTNET, casesFor, formatAmount, readAddress, type ListedCase, type Role,
 } from '@thawdesk/client';
-import { Problem, When, useNow } from '../ui/parts.tsx';
+import { Problem, When, short, useNow } from '../ui/parts.tsx';
 import { Link, useTitle } from '../ui/router.tsx';
 import { useTask } from '../ui/useTask.ts';
 import { latestPeople } from '../ui/practice.ts';
@@ -69,11 +69,11 @@ function Results({ found, busy, onPage }: { found: Found; busy: boolean; onPage:
     <section aria-live="polite">
       <h2>{yours === 0 ? 'Nothing is waiting for you' : yours === 1 ? 'One case is waiting for you' : `${yours} cases are waiting for you`}</h2>
       <ul className="rows cases">
-        {rows.sort((a, b) => Number(b.next.yours) - Number(a.next.yours)).map(({ record, deal, code, roles, next }) => (
+        {rows.sort((a, b) => Number(b.next.yours) - Number(a.next.yours)).map(({ record, deal, code, issuer, roles, next }) => (
           <li key={record.id}>
             <Link to={`/case/${record.id}`} className={next.yours ? 'row yours' : 'row'}>
               <strong>{formatAmount(deal?.terms.amount ?? record.frozenBalance)} {code}</strong>
-              <span>{next.text}{next.by && <> <When at={next.by} /></>}<small>{roles.map((r) => PART[r]).join(', ')}. {deal ? 'In dispute' : 'Frozen'}. Opened <When at={record.openedAt} /></small></span>
+              <span>{next.text}{next.by && <> <When at={next.by} /></>}<small>{roles.map((r) => PART[r]).join(', ')}. {deal ? 'In dispute' : 'Frozen'}. Token issued by {short(issuer)}. Opened <When at={record.openedAt} /></small></span>
             </Link>
           </li>
         ))}

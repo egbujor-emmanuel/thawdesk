@@ -9,6 +9,8 @@ export interface ListedCase {
   readonly record: Case;
   readonly deal: Deal | null;
   readonly code: string;
+  /** The account that issued the token. Anyone can issue one called USDC. */
+  readonly issuer: string;
   readonly unanswered: boolean;
   /** Every part this address plays in the case. */
   readonly roles: readonly Role[];
@@ -36,7 +38,7 @@ export async function casesFor(desk: Desk, address: string, skip = 0): Promise<C
   const companies = new Map(await inTurn(busy, async (token) => [token, (await companyOf(desk, token)).address] as const));
   const cases = await inTurn([...new Set(lists.flat())], async (id): Promise<ListedCase> => {
     const [record, deal, unanswered] = await Promise.all([desk.case(id), desk.deal(id), desk.unanswered(id)]);
-    return { record, deal, unanswered, code: await desk.tokenCode(record.token), roles: rolesOf(address, companies, record, deal) };
+    return { record, deal, unanswered, ...await desk.tokenAsset(record.token), roles: rolesOf(address, companies, record, deal) };
   });
   return { cases: cases.sort((a, b) => b.record.openedAt - a.record.openedAt), more: lists.some((ids) => ids.length === PAGE) };
 }

@@ -27,7 +27,7 @@ export function HowItWorks() {
     <main className="reading">
       <h1>How a frozen balance gets free</h1>
       <p>On Stellar, a token company freezes an account with a single switch. The switch covers the whole balance, whatever the reason, and nothing on the network says when it ends. Thawdesk gives both sides a third choice between frozen and free.</p>
-      <p>It is for businesses that are paid in stablecoins and cannot pay anyone while frozen, and for the token company's compliance team, who today can only freeze everything or nothing.</p>
+      <p>It is for businesses that are paid in stablecoins and cannot pay anyone while frozen, and for the token company's compliance team, who today can only freeze everything or nothing on tokens they cannot take back, such as USDC.</p>
 
       <h2>From freeze to free</h2>
       <ol className="steps">
@@ -58,7 +58,7 @@ export function HowItWorks() {
 
       <h2>Why a company would sign</h2>
       <p>A company asked to freeze has to choose a side at once. A New York judge described the problem in November 2026: an issuer would act "at the risk of facing potential liability from the blocklisted party if it makes the wrong choice". Holding only the disputed sum protects the person claiming it without locking up everything else.</p>
-      <p className="note">Quoted from <cite>Kaplan v. Circle</cite>, New York County, Index No. 650459/2026.</p>
+      <p className="note">Quoted from <a href="https://www.courtlistener.com/opinion/11057898/kaplan-v-circle-internet-group-inc/" target="_blank" rel="noreferrer"><cite>Kaplan v. Circle Internet Group</cite></a>, 2026 NY Slip Op 26202, New York County.</p>
 
       <h2>A full run on the test network</h2>
       <p>On {day(evidence.ranAt)} a script played every side of {evidence.cases.length} cases, {steps.length} steps in all. {refusals.length} of them had to be refused, and were. {onRecord} of those were sent on purpose, so the network's refusal is on the public record. The others were stopped before they reached the ledger, so they left no trace. Every link opens a public record. Running <code>npm run prove</code> does all of it again with new accounts.</p>

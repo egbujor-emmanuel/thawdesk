@@ -48,7 +48,7 @@ describe('the ice', () => {
 });
 
 describe('who has to act next', () => {
-  const listed = (change: Partial<Case>, roles: Role[], rest: Partial<ListedCase> = {}): ListedCase => ({ record: { ...record, ...change }, deal: null, code: 'USD', unanswered: false, roles, ...rest });
+  const listed = (change: Partial<Case>, roles: Role[], rest: Partial<ListedCase> = {}): ListedCase => ({ record: { ...record, ...change }, deal: null, code: 'USD', issuer: 'I', unanswered: false, roles, ...rest });
   const day = (n: number) => OPENED + n * DAY;
   test('an open case waits for the company, and not for an account that gave the token away', () => {
     expect(nextStep(listed({}, ['company']), day(1))).toEqual({ yours: true, text: 'Waiting for your answer until', by: day(7) });

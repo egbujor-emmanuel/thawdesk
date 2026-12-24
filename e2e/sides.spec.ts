@@ -36,6 +36,7 @@ test('the company accepts from the link, and the time limit sends the money back
 
   await page.bringToFront();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('100 is held. The shop can spend the other 79,900.');
+  await expect(page.getByRole('link', { name: 'Company accepted the offer on another page' })).toHaveAttribute('href', /\/testnet\/tx\/[0-9a-f]{64}$/);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('100 is held. The shop can spend the other 79,900.');
   await page.getByRole('button', { name: 'Send the held money back' }).click({ timeout: 180_000 });
@@ -71,4 +72,19 @@ test('looking up an address reads the live network and never shows stale results
   await page.getByRole('button', { name: 'Look up' }).click();
   await expect(page.getByRole('alert')).toHaveText(/not a Stellar address/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Free a frozen balance, except the part in dispute');
+});
+
+test('a look-up has its own address, which can be shared and undone with Back', async ({ page }) => {
+  const issuer = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+  const heading = page.getByRole('heading', { level: 1 });
+  await page.goto('/');
+  await page.getByLabel('See who can freeze your money').fill(issuer);
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await expect(page).toHaveURL(`/?address=${issuer}`);
+  await expect(heading).toHaveText(/XLM|Free/);
+  await page.reload();
+  await expect(heading).toHaveText(/XLM|Free/);
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(heading).toHaveText('Free a frozen balance, except the part in dispute');
 });

@@ -1,7 +1,7 @@
 import { Account, Asset, Keypair, Operation, StrKey, TransactionBuilder, inspectAuthEntry, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
-  Desk, FreezeSwitch, TESTNET, acceptOffer, canReceive, casesFor, decodeOffer, encodeOffer, fingerprint, keySigner, ledgersToSearch, prepareAcceptance, readPayee, rolesOf, signOffer, toHex, tokensIssuedBy,
+  Desk, FreezeSwitch, TESTNET, acceptOffer, canReceive, casesFor, contractsCalledBy, decodeOffer, encodeOffer, fingerprint, keySigner, ledgersToSearch, prepareAcceptance, readPayee, rolesOf, signOffer, toHex, tokensIssuedBy,
   type Case, type Deal, type Offer, type Terms,
 } from '../src/index.ts';
 
@@ -135,7 +135,7 @@ describe('people in a case', () => {
     vi.spyOn(desk, 'case').mockImplementation(async (id) => ({ ...record, id, token: MADE, openedAt: id === ID ? 1 : 2 }));
     vi.spyOn(desk, 'deal').mockResolvedValue(null);
     vi.spyOn(desk, 'unanswered').mockResolvedValue(false);
-    vi.spyOn(desk, 'tokenCode').mockResolvedValue('TESTUSD');
+    vi.spyOn(desk, 'tokenAsset').mockResolvedValue({ code: 'TESTUSD', issuer: company.address });
     return desk;
   };
   const MADE = new Asset('TESTUSD', company.address).contractId(TESTNET.passphrase);
@@ -149,6 +149,7 @@ describe('people in a case', () => {
     const { cases, more } = await casesFor(desk, company.address);
     expect(cases.map((c) => c.record.id)).toEqual([other, ID]);
     expect(cases[0]!.roles).toEqual(['company']);
+    expect(cases[0]!.issuer).toBe(company.address);
     expect(more).toBe(false);
   });
   test('a company that moved its role to a new account still finds its cases', async () => {
@@ -159,6 +160,15 @@ describe('people in a case', () => {
     vi.spyOn(FreezeSwitch.prototype, 'rules').mockResolvedValue({ token: MADE, company: stranger.address, longest: 1 });
     expect((await casesFor(desk, stranger.address)).cases.map((c) => c.roles)).toEqual([['company']]);
     expect((await casesFor(desk, company.address)).cases.map((c) => c.roles)).toEqual([['issuer']]);
+  });
+  test('a busy company still finds its switch behind hundreds of payments', async () => {
+    const history = [...Array.from({ length: 450 }, () => ({ type: 'payment' })), { type: 'invoke_host_function', parameters: [{ type: 'Address', value: nativeToScVal(SWITCH, { type: 'address' }).toXdr('base64') }] }]
+      .map((operation, i) => ({ ...operation, paging_token: String(i + 1) }));
+    vi.stubGlobal('fetch', async (url: string) => {
+      const from = Number(new URL(url).searchParams.get('cursor'));
+      return { ok: true, status: 200, json: async () => ({ _embedded: { records: history.slice(from, from + 200) } }) };
+    });
+    expect(await contractsCalledBy(TESTNET, company.address)).toEqual([SWITCH]);
   });
   test('reads every token of a company that issued hundreds', async () => {
     const codes = Array.from({ length: 450 }, (_, i) => `T${i}`);

@@ -214,6 +214,12 @@ export class Desk {
     return this.readToken(token, 'symbol');
   }
 
+  /** Stellar's own token contract is named "USDC:G...", after the asset behind it. */
+  async tokenAsset(token: string): Promise<{ code: string; issuer: string }> {
+    const [code = '', issuer = ''] = (await this.readToken<string>(token, 'name')).split(':');
+    return { code, issuer };
+  }
+
   async isFrozen(token: string, who: string): Promise<boolean> {
     return !(await this.readToken<boolean>(token, 'authorized', address(who)));
   }

@@ -11,6 +11,8 @@ const MOST_SHOWN = 60;
 const AT_ONCE = 8;
 /** The most Horizon returns at once. */
 const HORIZON_PAGE = 200;
+/** How far back to read an account's own history. */
+const HISTORY_PAGES = 10;
 
 export interface Holding {
   readonly code: string;
@@ -108,22 +110,32 @@ export async function tokensIssuedBy(network: Network, address: string): Promise
   }
 }
 
-interface RawOperation { type: string; parameters?: { type: string; value: string }[] }
+interface RawOperation { type: string; paging_token: string; parameters?: { type: string; value: string }[] }
 
-/** The contracts an account called lately, most recent first. */
+/**
+ * The contracts an account called, most recent first, in its last 2,000
+ * operations. Payments it received count too, so a busy account fills pages fast.
+ */
 export async function contractsCalledBy(network: Network, address: string): Promise<string[]> {
-  const query = new URLSearchParams({ order: 'desc', limit: String(HORIZON_PAGE) });
+  const called = new Set<string>();
   try {
-    const { _embedded: { records } } = await getJson<{ _embedded: { records: RawOperation[] } }>(`${network.horizon}/accounts/${address}/operations?${query}`, '');
-    const called = records.flatMap(({ type, parameters }) => {
-      const first = type === 'invoke_host_function' ? parameters?.[0] : undefined;
-      return first?.type === 'Address' ? [Address.fromScVal(xdr.ScVal.fromXdr(first.value, 'base64')).toString()] : [];
-    });
-    return [...new Set(called)];
+    for (let page = 0, cursor = ''; page < HISTORY_PAGES; page += 1) {
+      const query = new URLSearchParams({ order: 'desc', limit: String(HORIZON_PAGE), cursor });
+      const { _embedded: { records } } = await getJson<{ _embedded: { records: RawOperation[] } }>(`${network.horizon}/accounts/${address}/operations?${query}`, '');
+      for (const contract of records.flatMap(contractIn)) called.add(contract);
+      if (records.length < HORIZON_PAGE) break;
+      cursor = records.at(-1)!.paging_token;
+    }
+    return [...called];
   } catch (error) {
     if (error instanceof NotFound) return [];
     throw error;
   }
+}
+
+function contractIn({ type, parameters }: RawOperation): string[] {
+  const first = type === 'invoke_host_function' ? parameters?.[0] : undefined;
+  return first?.type === 'Address' ? [Address.fromScVal(xdr.ScVal.fromXdr(first.value, 'base64')).toString()] : [];
 }
 
 async function getJson<T>(url: string, missing: string): Promise<T> {
