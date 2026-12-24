@@ -6,7 +6,7 @@ About 2 minutes 35 seconds, 16:9. The problem comes first, then how each person 
 
 - **Voice:** Lily (ElevenLabs, British, female), as heard in the WINSHIFT trials. About 2,000 characters, inside the free plan. The free plan asks for "elevenlabs.io" in the YouTube title. If the monthly allowance has run out, Kokoro's Lily (bf_lily) is the free fallback.
 - **Motion graphics:** scenes 1 to 4, a drawn overlay in scene 7, and the end card. They use the site's own colours, typeface and ice.
-- **Everything else:** real screens of the real site on Stellar's test network, with a visible cursor that points to what the voice names. Soft clicks, quiet music. No captions.
+- **Everything else:** real screens of the real site on Stellar's test network, with a visible cursor that points to what the voice names. Soft clicks, no background music. No captions.
 
 | # | Time | Voice | On screen |
 |---|---|---|---|
